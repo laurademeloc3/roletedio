@@ -144,7 +144,7 @@ select.on{background:var(--red);border-color:var(--red);color:#f6eedd;font-weigh
  <summary id="fsum">Filtros</summary>
  <div class="grp" id="stGrp" hidden><h3 class="cap">Meus streamings</h3><div class="chips" id="stChips"></div>
   <p class="hint" id="stHint"></p>
-  <button class="link" id="stNone" type="button" hidden>Desmarcar todos</button></div>
+  <button class="link" id="stMore" type="button" hidden></button> <button class="link" id="stNone" type="button" hidden>Desmarcar todos</button></div>
  <div class="grp"><h3 class="cap">O que ver</h3><div class="chips" data-f="k"></div><p class="hint">Com “Filmes e séries”, cerca de 1 em cada 5 giros sai uma série.</p></div>
  <div class="grp"><h3 class="cap">Origem</h3><div class="chips" data-f="o"></div>
   <label class="selL" for="country">Ou só de um país:</label>
@@ -253,7 +253,7 @@ const NUMS=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,
 const RT=186,RP=127.5; /* raio da pista da bolinha e raio das casas, na escala do desenho (400 de largura) */
 const PC=["#9c111d","#0b090a","#0e6a45"],pcol=n=>n===0?2:n%2?0:1; /* vermelho, preto, verde */
 const def=()=>({f:{k:"all",o:"mix",c:"",g:[],d:"",e:"",r:0},my:[],spins:0,days:[],want:[],seen:[],hist:[],brN:0,last:"",lastC:0,lastN:-1,lastF:"",rating:0,note:""});
-let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null;
+let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false;
 
 /* listas grandes (o que já vi pode vir de uma importação) também ficam em conjuntos, para a consulta ser rápida */
 const ix={seen:new Set(),want:new Set(),hist:new Set()};
@@ -348,11 +348,13 @@ const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="
  sel.innerHTML='<option value="">Escolher país…</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${nf(n[c])})</option>`).join("");
  if(S.f.o==="c"&&!cs.includes(S.f.c)){S.f.o="mix";S.f.c=""}};
 /* streamings: a pessoa marca os que tem; fica guardado fora dos filtros, porque não muda de um giro para o outro */
-const MINSV=8,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
+const MINSV=8,TOPSV=14,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
 const stSet=()=>{myIx=null;if(ST&&S.my.length){const a=S.my.map(n=>ST.ix[n]).filter(i=>i!==undefined);if(a.length)myIx=new Set(a)}};
 const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;$("stCred").hidden=true;return}
  g.hidden=false;
- $("stChips").innerHTML=ST.show.map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})</button>`}).join("");
+ /* a lista começa pelos 14 maiores; os que a pessoa marcou aparecem sempre */
+ $("stMore").hidden=ST.show.length<=TOPSV;$("stMore").textContent=stAll?"Mostrar só os maiores":`Mostrar todos os ${ST.show.length}`;
+ $("stChips").innerHTML=ST.show.filter((i,k)=>stAll||k<TOPSV||S.my.includes(ST.services[i])).map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})</button>`}).join("");
  $("stHint").textContent=`Marque os que você tem: a roleta passa a sortear só o que está incluso neles ou é grátis. Aluguel e compra não contam. Disponibilidade no Brasil conferida em ${dm(ST.date)}; pode mudar.`;
  $("stNone").hidden=!S.my.length;
  $("stCred").hidden=false;$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4)};
@@ -467,6 +469,7 @@ filt.addEventListener("click",e=>{const b=e.target.closest(".chip"),box=b&&b.clo
 $("stChips").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;
  const n=b.dataset.s,i=S.my.indexOf(n);if(i<0)S.my.push(n);else S.my.splice(i,1);
  stSet();save();drawStreaming();updCount();if(cur)showResult(false)});
+$("stMore").addEventListener("click",()=>{stAll=!stAll;drawStreaming()});
 $("stNone").addEventListener("click",()=>{S.my=[];stSet();save();drawStreaming();updCount();if(cur)showResult(false)});
 sel.addEventListener("change",()=>{if(sel.value){S.f.o="c";S.f.c=sel.value}else{S.f.o="mix";S.f.c=""}changed()});
 $("clear").addEventListener("click",()=>{S.f=def().f;changed()});
@@ -604,7 +607,7 @@ const loadStreaming=async()=>{
   if(!d||!Array.isArray(d.services)||!d.services.length||!d.titles||typeof d.date!=="string")return;
   const n=d.services.map(()=>0);for(const x of D)for(const i of d.titles[x.id]||[])if(i>=0&&i<n.length)n[i]++;
   d.n=n;d.ix={};d.services.forEach((s,i)=>{d.ix[s]=i});
-  d.show=d.services.map((_,i)=>i).filter(i=>n[i]>=MINSV||S.my.includes(d.services[i])).sort((a,b)=>n[b]-n[a]).slice(0,24);
+  d.show=d.services.map((_,i)=>i).filter(i=>n[i]>=MINSV||S.my.includes(d.services[i])).sort((a,b)=>n[b]-n[a]);
   ST=d;stSet();drawStreaming();updCount();if(cur)showResult(false);
   if(d.logo){const im=$("tmdbLogo");im.onload=()=>{im.hidden=false};im.src="tmdb.svg"}}
  catch(e){}};

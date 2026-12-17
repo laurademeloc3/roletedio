@@ -35,8 +35,8 @@ PAGINA_DOS_LOGOS = "https://www.themoviedb.org/about/logos-attribution"
 
 # o mesmo serviço aparece com nomes diferentes (plano com anúncios, canal vendido dentro de outra loja)
 ALIAS = {
-    "amazon prime video": "Prime Video", "disney plus": "Disney+", "apple tv plus": "Apple TV+", "apple tv": "Apple TV+",
-    "paramount plus": "Paramount+", "max": "HBO Max", "claro video": "Claro tv+", "mubi": "MUBI", "star plus": "Disney+",
+    "amazon prime video": "Prime Video", "apple tv": "Apple TV+", "max": "HBO Max", "claro video": "Claro tv+",
+    "mubi": "MUBI", "star+": "Disney+",
 }
 
 
@@ -96,6 +96,8 @@ def service(name):
     n = re.sub(r"\s+", " ", name or "").strip()
     n = re.sub(r"\s+(amazon|apple tv|roku premium)\s+channel$", "", n, flags=re.I)
     n = re.sub(r"\s+(standard\s+|basic\s+)?with\s+ads$", "", n, flags=re.I)
+    n = re.sub(r"\s+(premium|essential|beta)$", "", n, flags=re.I)  # planos e versões do mesmo serviço
+    n = re.sub(r"\s+plus$", "+", n, flags=re.I)                     # "MGM Plus" e "MGM+" são o mesmo
     return ALIAS.get(n.lower(), n)
 
 

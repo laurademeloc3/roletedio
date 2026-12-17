@@ -17,11 +17,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  site:
+  montar:
+    name: Buscar os streamings e empacotar o site
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Baixar os arquivos do repositório
         uses: actions/checkout@v6
@@ -53,6 +51,15 @@ jobs:
         with:
           path: site
 
-      - name: Publicar
+  # Em uma etapa separada, para o pacote já estar registrado quando a publicação começa.
+  publicar:
+    name: Publicar
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
