@@ -113,17 +113,17 @@ def lookup(rec, ids):
                 kind, tid = k, hits[0]["id"]
                 break
         if not tid:
-            return "sem código", []
+            return "sem código", {}
     data = get("/%s/%d/watch/providers" % (kind, tid))
     if data is None:
-        return "não encontrado", []
+        return "não encontrado", {}
     here = (data.get("results") or {}).get(REGION) or {}
-    names = []
+    names = {}  # serviço -> True se ali o título exige assinatura; False se é grátis (com ou sem anúncios)
     for k in KINDS:
         for p in here.get(k) or []:
             s = service(p.get("provider_name"))
-            if s and s not in names:
-                names.append(s)
+            if s:
+                names[s] = names.get(s, False) or k == "flatrate"
     return "ok", names
 
 
@@ -179,7 +179,7 @@ def main():
                 except Fatal:
                     raise
                 except Exception as e:
-                    st, names = "erro", []
+                    st, names = "erro", {}
                     if shown < 5:
                         shown += 1
                         print("  falhou: %s (%s)" % (r["t"], e))
@@ -206,6 +206,7 @@ def main():
         return 1
     fetch_logo()
     count = collections.Counter(s for v in results.values() for s in v)
+    paid = {s for v in results.values() for s, sub in v.items() if sub}
     services = [s for s, _ in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]
     idx = {s: i for i, s in enumerate(services)}
     out = {
@@ -216,6 +217,7 @@ def main():
         "logo": os.path.exists(LOGO),
         "services": services,
         "count": [count[s] for s in services],
+        "free": [0 if s in paid else 1 for s in services],  # 1 = serviço gratuito
         "titles": {q: sorted(idx[s] for s in results[q]) for q in sorted(results)},
     }
     with open(OUT, "w", encoding="utf-8") as fh:
@@ -223,6 +225,7 @@ def main():
         fh.write("\n")
     print("Gravei %s: %d títulos em %d serviços. Os maiores: %s" % (
         os.path.relpath(OUT, ROOT), len(results), len(services), ", ".join("%s (%d)" % (s, count[s]) for s in services[:10])))
+    print("Gratuitos (sem assinatura): %s" % (", ".join("%s (%d)" % (s, count[s]) for s in services if s not in paid) or "nenhum"))
     return 0
 
 

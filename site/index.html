@@ -348,14 +348,15 @@ const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="
  sel.innerHTML='<option value="">Escolher país…</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${nf(n[c])})</option>`).join("");
  if(S.f.o==="c"&&!cs.includes(S.f.c)){S.f.o="mix";S.f.c=""}};
 /* streamings: a pessoa marca os que tem; fica guardado fora dos filtros, porque não muda de um giro para o outro */
+const MAINSV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Apple TV+","Paramount+","Telecine","MUBI","Looke","Claro tv+","Pluto TV","Mercado Play","Plex"]; /* os mais comuns no Brasil vêm primeiro; o resto, por quantidade */
 const MINSV=8,TOPSV=14,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
 const stSet=()=>{myIx=null;if(ST&&S.my.length){const a=S.my.map(n=>ST.ix[n]).filter(i=>i!==undefined);if(a.length)myIx=new Set(a)}};
 const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;$("stCred").hidden=true;return}
  g.hidden=false;
  /* a lista começa pelos 14 maiores; os que a pessoa marcou aparecem sempre */
  $("stMore").hidden=ST.show.length<=TOPSV;$("stMore").textContent=stAll?"Mostrar só os maiores":`Mostrar todos os ${ST.show.length}`;
- $("stChips").innerHTML=ST.show.filter((i,k)=>stAll||k<TOPSV||S.my.includes(ST.services[i])).map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})</button>`}).join("");
- $("stHint").textContent=`Marque os que você tem: a roleta passa a sortear só o que está incluso neles ou é grátis. Aluguel e compra não contam. Disponibilidade no Brasil conferida em ${dm(ST.date)}; pode mudar.`;
+ $("stChips").innerHTML=ST.show.filter((i,k)=>stAll||k<TOPSV||S.my.includes(ST.services[i])).map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})${ST.free&&ST.free[i]?" · grátis":""}</button>`}).join("");
+ $("stHint").textContent=`Marque os que você tem: a roleta passa a sortear só o que está incluso neles.${ST.free&&ST.free.some(Boolean)?" Os que trazem “grátis” não pedem assinatura.":""} Aluguel e compra não contam. Disponibilidade no Brasil conferida em ${dm(ST.date)}; pode mudar.`;
  $("stNone").hidden=!S.my.length;
  $("stCred").hidden=false;$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4)};
 const drawPre=()=>{const now=fkey(S.f);document.querySelectorAll("[data-p]").forEach(b=>{b.setAttribute("aria-pressed",fkey(Object.assign(def().f,PRE[b.dataset.p]))===now);b.disabled=!ready||busy})};
@@ -607,7 +608,8 @@ const loadStreaming=async()=>{
   if(!d||!Array.isArray(d.services)||!d.services.length||!d.titles||typeof d.date!=="string")return;
   const n=d.services.map(()=>0);for(const x of D)for(const i of d.titles[x.id]||[])if(i>=0&&i<n.length)n[i]++;
   d.n=n;d.ix={};d.services.forEach((s,i)=>{d.ix[s]=i});
-  d.show=d.services.map((_,i)=>i).filter(i=>n[i]>=MINSV||S.my.includes(d.services[i])).sort((a,b)=>n[b]-n[a]);
+  d.show=d.services.map((_,i)=>i).filter(i=>n[i]>=MINSV||S.my.includes(d.services[i]));
+  const rk=i=>{const k=MAINSV.indexOf(d.services[i]);return k<0?99:k};d.show.sort((a,b)=>rk(a)-rk(b)||n[b]-n[a]);
   ST=d;stSet();drawStreaming();updCount();if(cur)showResult(false);
   if(d.logo){const im=$("tmdbLogo");im.onload=()=>{im.hidden=false};im.src="tmdb.svg"}}
  catch(e){}};
