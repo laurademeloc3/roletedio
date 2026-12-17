@@ -1,0 +1,58 @@
+name: Atualizar e publicar o site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 9 * * 1"   # toda segunda-feira, 6h23 no horário de Brasília
+  workflow_dispatch:        # botão "Run workflow", na aba Actions
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar os arquivos do repositório
+        uses: actions/checkout@v6
+
+      # Consulta o TMDB e regrava site/streaming.json. Sem a chave, só avisa e segue.
+      # Se o TMDB estiver fora do ar, o site é publicado com os dados da semana anterior.
+      - name: Buscar os streamings no TMDB
+        continue-on-error: true
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FORCAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: python3 tools/streaming.py
+
+      - name: Guardar os dados novos no repositório
+        run: |
+          git add -A site
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Atualiza os streamings"
+            git push || echo "::warning::Não consegui guardar os dados no repositório; o site foi publicado mesmo assim."
+          fi
+
+      - name: Preparar o GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Empacotar a pasta site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
