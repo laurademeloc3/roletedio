@@ -348,13 +348,13 @@ const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="
  sel.innerHTML='<option value="">Escolher país…</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${nf(n[c])})</option>`).join("");
  if(S.f.o==="c"&&!cs.includes(S.f.c)){S.f.o="mix";S.f.c=""}};
 /* streamings: a pessoa marca os que tem; fica guardado fora dos filtros, porque não muda de um giro para o outro */
-const MAINSV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Apple TV+","Paramount+","Telecine","MUBI","Looke","Claro tv+","Pluto TV","Mercado Play","Plex"]; /* os mais comuns no Brasil vêm primeiro; o resto, por quantidade */
-const MINSV=8,TOPSV=14,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
+const MAINSV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Apple TV+","Paramount+","Telecine","MUBI","Looke","Claro tv+","Pluto TV","Mercado Play","NetMovies","Plex"]; /* os mais comuns no Brasil vêm primeiro; o resto, por quantidade */
+const MINSV=8,TOPSV=15,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
 const stSet=()=>{myIx=null;if(ST&&S.my.length){const a=S.my.map(n=>ST.ix[n]).filter(i=>i!==undefined);if(a.length)myIx=new Set(a)}};
 const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;$("stCred").hidden=true;return}
  g.hidden=false;
  /* a lista começa pelos 14 maiores; os que a pessoa marcou aparecem sempre */
- $("stMore").hidden=ST.show.length<=TOPSV;$("stMore").textContent=stAll?"Mostrar só os maiores":`Mostrar todos os ${ST.show.length}`;
+ $("stMore").hidden=ST.show.length<=TOPSV;$("stMore").textContent=stAll?"Mostrar só os principais":`Mostrar todos os ${ST.show.length}`;
  $("stChips").innerHTML=ST.show.filter((i,k)=>stAll||k<TOPSV||S.my.includes(ST.services[i])).map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})${ST.free&&ST.free[i]?" · grátis":""}</button>`}).join("");
  $("stHint").textContent=`Marque os que você tem: a roleta passa a sortear só o que está incluso neles.${ST.free&&ST.free.some(Boolean)?" Os que trazem “grátis” não pedem assinatura.":""} Aluguel e compra não contam. Disponibilidade no Brasil conferida em ${dm(ST.date)}; pode mudar.`;
  $("stNone").hidden=!S.my.length;
