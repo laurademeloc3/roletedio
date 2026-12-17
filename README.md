@@ -5,7 +5,7 @@ Projeto pessoal, sem fins comerciais.
 
 ## O que tem aqui
 
-- `site/`: a página que vai ao ar (`index.html`), o catálogo (`catalog.json`), os streamings de cada título (`streaming.json`) e as fontes.
+- `site/`: a página que vai ao ar (`index.html`), o catálogo (`catalog.json`), os streamings de cada título (`streaming.json`), o logo do TMDB para o crédito (`tmdb.svg`) e as fontes.
 - `tools/streaming.py`: rotina que consulta o TMDB e regrava `site/streaming.json`.
 - `tools/tmdb_ids.json`: código de cada título no TMDB.
 - `.github/workflows/site.yml`: publica o site a cada mudança e atualiza os streamings toda segunda-feira.
@@ -23,7 +23,7 @@ Para atualizar fora de hora: aba Actions > "Atualizar e publicar o site" > Run w
 
 - Catálogo, notas e prêmios: [Wikidata](https://www.wikidata.org) (domínio público, CC0).
 - Disponibilidade nos streamings: [JustWatch](https://www.justwatch.com/br), via API do TMDB.
-- Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+- Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. O arquivo `site/tmdb.svg` é o logo oficial deles ("Alt short", baixado da [página de logos do TMDB](https://www.themoviedb.org/about/logos-attribution)), usado só no crédito do rodapé e sem alteração.
 - Fontes Bodoni Moda e Inter, sob a licença SIL Open Font License 1.1 (`site/fonts/OFL.txt`).
 
 Quem usa o site não tem cadastro: giros e listas ficam guardados só no aparelho da pessoa.
