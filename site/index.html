@@ -95,6 +95,13 @@ main .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);padding-bot
 .bulb{animation:tw 1.7s ease-in-out infinite alternate}.bulb.b{animation-delay:-1.7s}
 .spinning .bulb{animation-duration:.28s} /* enquanto gira, as lâmpadas correm */
 .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:31%;aspect-ratio:1;border-radius:50%;border:0;padding:0 0 0 .05em;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0 64%,rgba(92,58,14,.55) 64.6% 66.2%,rgba(0,0,0,0) 66.8%),radial-gradient(circle at 36% 26%,#fff5cf 0%,#f0cd7c 34%,#c8973d 66%,#7d5a1e 100%);color:#2a1608;font:400 clamp(15px,4.9vw,25px)/1 var(--door);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,246,210,.6);box-shadow:0 0 0 2px #1a0c06,0 0 0 5px #d9a94f,0 0 0 6.5px #1a0c06,0 12px 24px rgba(0,0,0,.65),inset 0 -8px 12px rgba(92,52,10,.35),inset 0 6px 9px rgba(255,255,255,.4);transition:filter .15s,transform .15s}
+.snd{position:absolute;right:0;top:0;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(223,174,85,.6);background:rgba(15,6,7,.78);color:var(--gold2);padding:0;display:grid;place-items:center}
+.snd[hidden]{display:none}
+.snd svg{width:23px;height:23px}
+.snd[aria-pressed="true"] .x,.snd[aria-pressed="false"] .w{display:none}
+.snd[aria-pressed="false"]{color:var(--soft);border-color:rgba(198,180,156,.45)}
+.sndMsg{position:absolute;right:0;top:50px;z-index:3;max-width:min(240px,70%);margin:0;padding:6px 10px;border-radius:10px;border:1px solid rgba(223,174,85,.5);background:rgba(15,6,7,.94);color:var(--ink);font-size:13.5px;line-height:1.35;text-align:right}
+.sndMsg:empty{display:none}
 .hub::before{content:"";position:absolute;inset:5.5%;border-radius:50%;border:2px dotted rgba(92,58,14,.7);pointer-events:none}
 .hub:not(:disabled):hover{filter:brightness(1.07)}
 .hub:not(:disabled):active{transform:translate(-50%,-50%) scale(.97)}
@@ -114,6 +121,8 @@ main .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);padding-bot
   <div class="clip"><div class="rot" id="rot"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Roleta com 36 casas marcadas com estrelas"></svg></div>
   <div class="arm" id="arm"><i class="ball" id="ball"></i></div></div>
   <button class="hub" id="spin" type="button" disabled>Girar</button>
+  <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Som" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 9.4h3.3L12 5.2v13.6l-5.1-4.2H3.6z" fill="currentColor"/><path class="w" d="M15.1 9.1a4.1 4.1 0 0 1 0 5.8M17.7 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="x" d="M15.4 9.6l4.9 4.8m0-4.8l-4.9 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  <p class="sndMsg" id="sndMsg" aria-live="polite"></p>
  </div>
  <p class="count"><span id="count">Carregando o catálogo…</span><button class="link" id="goF" type="button">Ajustar filtros</button></p>
  <div class="pre" id="pre" role="group" aria-label="Atalhos">
@@ -292,7 +301,7 @@ const NAME="Roletédio";
 const G={dr:"Drama",co:"Comédia",su:"Suspense",te:"Terror",cr:"Crime",ro:"Romance",fc:"Ficção científica",fa:"Fantasia",aa:"Ação e aventura",an:"Animação",mu:"Música",doc:"Documentário",hi:"Histórico"};
 const DATA=""; /* os dados ficam na mesma pasta da página */
 const $=id=>document.getElementById(id);
-const wheel=$("wheel"),rotEl=$("rot"),arm=$("arm"),ball=$("ball"),stage=$("stage"),hub=$("spin"),res=$("result"),filt=$("filters"),note=$("note"),bar=$("bar"),barS=$("barS"),sel=$("country"),selY=$("year");
+const wheel=$("wheel"),rotEl=$("rot"),arm=$("arm"),ball=$("ball"),stage=$("stage"),hub=$("spin"),res=$("result"),filt=$("filters"),note=$("note"),bar=$("bar"),barS=$("barS"),sel=$("country"),selY=$("year"),sndB=$("snd");
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY="sessao-sorteada-v1"; /* o mesmo desde a primeira versão, para ninguém perder o que já salvou */
 const QN=15; /* a cota de nacionais ou de séries só vale com pelo menos 15 títulos do grupo dentro dos filtros */
@@ -300,7 +309,7 @@ const QN=15; /* a cota de nacionais ou de séries só vale com pelo menos 15 tí
 const NP=36,PA=360/NP; /* 36 casas, cada uma com uma estrela */
 const RT=186,RP=127.5; /* raio da pista da bolinha e raio das casas, na escala do desenho (400 de largura) */
 const PC=["a","b"],pcol=n=>n%2; /* dois tons do veludo, alternados */
-const def=()=>({f:{k:"all",o:"mix",c:"",g:[],d:"",e:"",r:0},my:[],spins:0,days:[],want:[],seen:[],hist:[],brN:0,last:"",lastC:0,lastN:-1,lastF:"",rating:0,note:""});
+const def=()=>({f:{k:"all",o:"mix",c:"",g:[],d:"",e:"",r:0},my:[],spins:0,days:[],want:[],seen:[],hist:[],brN:0,last:"",lastC:0,lastN:-1,lastF:"",rating:0,note:"",snd:true});
 let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false,TT=null,XT=null,imgOK=null,synId="";
 /* dados do TMDB: TT = títulos no Brasil; XT = títulos que entram no catálogo direto de lá; fichas (sinopse, cartaz e trailer) chegam em arquivos pequenos, só o do título sorteado */
 const FS=new Map(),FD=new Map(),PD=new Map(),CV=new Map(),IMG="https://image.tmdb.org/t/p/",POSTER=/^\/[A-Za-z0-9_-]{6,60}\.(?:jpg|jpeg|png|webp)$/,XID=/^[MT]\d{1,9}$/; /* código de título vindo do TMDB: M + número (filme) ou T + número (série) */
@@ -526,7 +535,96 @@ const land=(w,n)=>{S.spins++;const t=today();if(!S.days.includes(t))S.days.push(
  res.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"})};
 /* giro: a roda vai para um lado, a bolinha para o outro; ela perde velocidade, desce da pista, cai numa casa e segue com a roda */
 const e3=t=>1-Math.pow(1-t,3),e4=t=>1-Math.pow(1-t,4),eio=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+/*<som>*/
+/* Som do giro, criado na hora pelo navegador (não há arquivo de áudio): a bolinha rolando e batendo nas casas e, baixinho, um projetor de cinema antigo.
+   Volumes de cada parte (0 a 1): */
+const VOL={roll:.24,ring:1.1,hit:.3,land:.42,proj:.45,whirr:.03};
+const mkKit=ac=>{const sr=ac.sampleRate,noise=ac.createBuffer(1,Math.floor(sr*2),sr),nd=noise.getChannelData(0);
+ for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ /* tremor da bolinha: um valor que muda umas 50 vezes por segundo, ligado por rampas (dá o "rrrr" de coisa rolando, em vez de um chiado liso) */
+ const bump=ac.createBuffer(1,Math.floor(sr*2),sr),bd=bump.getChannelData(0),st=Math.max(1,Math.floor(sr/50));let a=Math.random(),b=Math.random();
+ for(let i=0;i<bd.length;i++){const k=i%st;if(!k){a=b;b=Math.random()}bd[i]=(a+(b-a)*k/st)*2-1}
+ /* projetor: 24 quadros por segundo; em cada um, o estalo da garra que puxa o filme e um estalo menor do obturador */
+ const proj=ac.createBuffer(1,Math.floor(sr),sr),pd=proj.getChannelData(0),fr=pd.length/24;
+ for(let q=0;q<24;q++)for(const [pos,amp,tau] of [[.02,1,.0025],[.44,.45,.0018]]){
+  const i0=Math.floor((q+pos)*fr+(Math.random()-.5)*sr*.001),g=amp*(.75+.5*Math.random()),n=Math.floor(sr*tau*6);
+  for(let i=0;i<n&&i0+i<pd.length;i++)if(i0+i>=0)pd[i0+i]+=g*(Math.random()*2-1)*Math.exp(-i/(sr*tau))}
+ const out=ac.createGain();out.gain.value=.9;out.connect(ac.destination);
+ return {ac,out,noise,bump,proj}};
+/* um estalo: a batida da bolinha numa casa (agudo e curto) ou a queda dela no fundo (grave e um pouco mais comprido) */
+const tick=(kit,dest,t,f,g,len)=>{if(!(g>0))return [];const ac=kit.ac,o=ac.createOscillator(),og=ac.createGain(),n=ac.createBufferSource(),nf=ac.createBiquadFilter(),ng=ac.createGain();
+ o.type="triangle";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.7,t+len);
+ og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(g,t+.002);og.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(og);og.connect(dest);o.start(t);o.stop(t+len+.02);
+ n.buffer=kit.noise;nf.type="bandpass";nf.frequency.value=Math.min(f*1.3,4800);nf.Q.value=1.6;
+ ng.gain.setValueAtTime(g*1.1,t);ng.gain.exponentialRampToValueAtTime(.0001,t+Math.min(.014,len));
+ n.connect(nf);nf.connect(ng);ng.connect(dest);n.start(t,Math.random()*1.5,.03);
+ return [o,n]};
+/* o som de um giro inteiro, marcado de uma vez no relógio do áudio. t0 = início, dur = duração do giro (s), long = giro comprido, lat = atraso da saída de som (s), turns = voltas que a bolinha dá em relação à roleta */
+const spinSound=(kit,t0,dur,long,lat,turns)=>{const ac=kit.ac,bus=ac.createGain(),src=[],N=96;
+ bus.gain.value=1;bus.connect(kit.out);
+ /* velocidade da bolinha em relação à roleta, igual à do desenho: sai da casa, corre na pista e vai perdendo força (de 1 a 0) */
+ const sp=t=>{const s=u=>Math.pow(Math.max(0,1-1.25*u),3)/Math.pow(1-1.25*.07,3);return t<.07?1-Math.pow(1-t/.07,3):s(t)};
+ const curve=fn=>{const c=new Float32Array(N);for(let i=0;i<N;i++)c[i]=fn(i/(N-1));return c};
+ const fade=t=>t<.5?1:t>.62?0:.5+.5*Math.cos(Math.PI*(t-.5)/.12); /* quando a bolinha larga a pista, o som de rolar some e ficam as batidas */
+ /* 1. bolinha rolando: ruído filtrado que fica mais grave e mais fraco conforme ela perde velocidade.
+       Três coisas dão a ideia de bolinha, e não de chiado: o brilho que cai (wide), uma nota que desce (ring) e o volume que treme e pulsa a cada volta (mod e lap) */
+ const roll=ac.createBufferSource(),wide=ac.createBiquadFilter(),hp=ac.createBiquadFilter(),ring=ac.createBiquadFilter(),mw=ac.createGain(),mr=ac.createGain(),am=ac.createGain(),env=ac.createGain(),
+  mod=ac.createBufferSource(),depth=ac.createGain(),lap=ac.createOscillator(),lapD=ac.createGain();
+ roll.buffer=kit.noise;roll.loop=true;mod.buffer=kit.bump;mod.loop=true;
+ wide.type="lowpass";wide.Q.value=.9;wide.frequency.setValueCurveAtTime(curve(t=>650+2100*Math.sqrt(sp(t))),t0,dur);
+ hp.type="highpass";hp.frequency.value=260;
+ ring.type="bandpass";ring.Q.value=5;ring.frequency.setValueCurveAtTime(curve(t=>380+680*Math.pow(sp(t),.7)),t0,dur);
+ mw.gain.value=VOL.roll;mr.gain.value=VOL.ring;am.gain.value=.58;depth.gain.value=.24;lapD.gain.value=.18;
+ mod.playbackRate.setValueCurveAtTime(curve(t=>.5+1.3*Math.sqrt(sp(t))),t0,dur);
+ lap.type="sine";lap.frequency.setValueCurveAtTime(curve(t=>Math.max(.05,turns*3.8/dur*sp(t))),t0,dur); /* uma pulsação por volta da bolinha */
+ env.gain.setValueCurveAtTime(curve(t=>Math.sqrt(sp(t))*fade(t)),t0,dur);
+ roll.connect(wide);wide.connect(hp);hp.connect(mw);roll.connect(ring);ring.connect(mr);mw.connect(am);mr.connect(am);
+ mod.connect(depth);depth.connect(am.gain);lap.connect(lapD);lapD.connect(am.gain);am.connect(env);env.connect(bus);
+ for(const n of [roll,mod])n.start(t0,Math.random()*1.5);lap.start(t0);for(const n of [roll,mod,lap])n.stop(t0+dur*.64);src.push(roll,mod,lap);
+ /* 2. batidas nas casas: a bolinha larga a pista (52% do giro), quica cada vez mais devagar, assenta (78%) e dá um último pulinho (86%) */
+ const nk=long?5:3,r=1.3;let sum=0;for(let i=0;i<=nk;i++)sum+=Math.pow(r,i);
+ const gap=dur*.26/sum;let tt=t0+dur*.52-lat;
+ for(let i=0;i<=nk;i++){const j=i?(Math.random()-.5)*.16*gap*Math.pow(r,i-1):0; /* a primeira segue o desenho; as do meio variam um pouco, como numa roleta de verdade */
+  src.push(...tick(kit,bus,tt+j,1750+700*Math.random()-60*i,VOL.hit*(i?.62+.3*Math.random():.9),.03));tt+=gap*Math.pow(r,i)}
+ src.push(...tick(kit,bus,t0+dur*.78-lat,1050,VOL.land,.075),...tick(kit,bus,t0+dur*.78-lat,310,VOL.land*.8,.09),...tick(kit,bus,t0+dur*.86-lat,1350,VOL.land*.38,.045));
+ /* 3. projetor de cinema, baixinho: pega no tranco junto com o giro e vai parando com a roleta */
+ const pj=ac.createBufferSource(),pf=ac.createBiquadFilter(),p2=ac.createBiquadFilter(),m2=ac.createGain(),ph=ac.createBiquadFilter(),pg=ac.createGain(),wh=ac.createBufferSource(),wf=ac.createBiquadFilter(),wg=ac.createGain();
+ pj.buffer=kit.proj;pj.loop=true;pf.type="bandpass";pf.frequency.value=1250;pf.Q.value=2.2;p2.type="bandpass";p2.frequency.value=2700;p2.Q.value=3;m2.gain.value=.35;ph.type="lowpass";ph.frequency.value=4200; /* estalo "de máquina": médio, sem chiado agudo */
+ pj.playbackRate.setValueAtTime(.72,t0);pj.playbackRate.linearRampToValueAtTime(1,t0+.3);pj.playbackRate.setValueAtTime(1,t0+dur*.8);pj.playbackRate.linearRampToValueAtTime(.5,t0+dur);
+ pg.gain.setValueAtTime(0,t0);pg.gain.linearRampToValueAtTime(VOL.proj,t0+.15);pg.gain.setValueAtTime(VOL.proj,t0+dur*.8);pg.gain.linearRampToValueAtTime(0,t0+dur);
+ pj.connect(pf);pf.connect(ph);pj.connect(p2);p2.connect(m2);m2.connect(ph);ph.connect(pg);pg.connect(bus);
+ wh.buffer=kit.noise;wh.loop=true;wf.type="bandpass";wf.frequency.value=430;wf.Q.value=1.4;
+ wg.gain.setValueAtTime(0,t0);wg.gain.linearRampToValueAtTime(VOL.whirr,t0+.25);wg.gain.setValueAtTime(VOL.whirr,t0+dur*.8);wg.gain.linearRampToValueAtTime(0,t0+dur);
+ wh.connect(wf);wf.connect(wg);wg.connect(bus);
+ pj.start(t0);pj.stop(t0+dur+.05);wh.start(t0,Math.random()*1.5);wh.stop(t0+dur+.05);src.push(pj,wh);
+ return {bus,src}};
+/*</som>*/
+const AX=window.AudioContext||window.webkitAudioContext;
+let KIT=null,SFX=null,idleT=0,msgT=0;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+/* O navegador só libera o som dentro de um toque da pessoa: por isso isto é chamado direto nos cliques que giram a roleta */
+const audio=()=>{if(!AX)return null;
+ try{if(!KIT){try{if(navigator.audioSession)navigator.audioSession.type="ambient"}catch(e){} /* no iPhone: obedece à chave de silencioso e não interrompe a música de quem está ouvindo */
+   KIT=mkKit(new AX())}
+  const ac=KIT.ac;if(ac.state!=="running"&&ac.resume){const p=ac.resume();if(p&&p.catch)p.catch(()=>{});
+   try{const z=ac.createBufferSource();z.buffer=ac.createBuffer(1,1,ac.sampleRate);z.connect(ac.destination);z.start(0)}catch(e){}} /* um instante de silêncio tocado dentro do toque: é o que destrava o som nos iPhones mais antigos */
+  clearTimeout(idleT);return KIT}catch(e){return null}};
+/* corta na hora o som que estiver tocando (botão de silenciar, página escondida) */
+const hush=()=>{const x=SFX;SFX=null;if(!x||!KIT)return;
+ try{x.bus.gain.setTargetAtTime(0,KIT.ac.currentTime,.02)}catch(e){}
+ setTimeout(()=>{x.src.forEach(n=>{try{n.stop()}catch(e){}});try{x.bus.disconnect()}catch(e){}},250)};
+/* depois de 20 s parado, o áudio do aparelho é solto (poupa bateria); o próximo toque religa */
+const rest=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(busy||!KIT)return;const ac=KIT.ac;if(ac.state==="running"&&ac.suspend){const p=ac.suspend();if(p&&p.catch)p.catch(()=>{})}},20000)};
+const drawSnd=()=>{sndB.hidden=!AX;sndB.setAttribute("aria-pressed",String(!!S.snd));sndB.title=S.snd?"Som ligado. Toque para silenciar.":"Som desligado. Toque para ligar."};
+sndB.addEventListener("click",()=>{S.snd=!S.snd;save();drawSnd();
+ /* aviso curto ao lado do botão; no iPhone, lembra da chave de silencioso (com ela ligada o aparelho não toca) */
+ const m=$("sndMsg");m.textContent=S.snd?"Som ligado."+(IOS?" No iPhone, só toca com a chave lateral fora do silencioso.":""):"Som desligado.";clearTimeout(msgT);msgT=setTimeout(()=>{m.textContent=""},IOS&&S.snd?6000:2500);
+ if(!S.snd){hush();return}
+ const k=audio();if(k)try{tick(k,k.out,k.ac.currentTime+.03,2500,VOL.hit*.8,.03);rest()}catch(e){}}); /* um estalo de amostra, para a pessoa ouvir que ligou */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)return;hush();if(KIT&&KIT.ac.state==="running"&&KIT.ac.suspend){const p=KIT.ac.suspend();if(p&&p.catch)p.catch(()=>{})}});
 const spin=()=>{if(busy||!ready)return;const P=pool();if(!P.length)return;
+ const snd=S.snd?audio():null;
  busy=true;hub.disabled=barS.disabled=true;drawPre();
  if(keepUndo)keepUndo=false;else undoId="";
  const w=choose(P);prep(w);
@@ -536,15 +634,20 @@ const spin=()=>{if(busy||!ready)return;const P=pool();if(!P.length)return;
  let R1=n*PA;while(R0-R1<(long?1440:900))R1-=360;
  stage.classList.add("spinning");
  let done=false,to=0;
- const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(to);W=W1%360;RHO=n*PA;place(W,RHO,RP);stage.classList.remove("spinning");busy=false;land(w,n)};
- if(RM){to=setTimeout(fin,60);return}
+ const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(to);W=W1%360;RHO=n*PA;place(W,RHO,RP);stage.classList.remove("spinning");busy=false;
+  if(SFX){const x=SFX;SFX=null;setTimeout(()=>{try{x.bus.disconnect()}catch(e){}},500)}if(snd)rest();
+  land(w,n)};
+ if(RM){if(snd)try{const t=snd.ac.currentTime+.04;tick(snd,snd.out,t,1050,VOL.land,.075);tick(snd,snd.out,t,310,VOL.land*.8,.09)}catch(e){} /* sem animação, só a bolinha assentando */
+  to=setTimeout(fin,60);return}
+ if(snd)try{hush();const ac=snd.ac;SFX=spinSound(snd,ac.currentTime+.04,dur/1000,long,Math.min(.2,(ac.outputLatency||0)+(ac.baseLatency||0)),(R0-R1)/360)}catch(e){SFX=null}
  const t0=performance.now();
  const step=now=>{const t=c01((now-t0)/dur);
   const r=t<.07?RP+(RT-RP)*e3(t/.07):t<.52?RT:RP+(RT-RP)*(1-eio(c01((t-.52)/.26)))+5*Math.sin(Math.PI*c01((t-.78)/.08));
   place(W0+(W1-W0)*e3(t),R0+(R1-R0)*e4(c01(t/.8)),r);
   if(t<1)raf=requestAnimationFrame(step);else fin()};
  raf=requestAnimationFrame(step);to=setTimeout(fin,dur+900)};
-const goSpin=()=>{stage.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"});setTimeout(spin,RM?0:450)};
+const goSpin=()=>{if(S.snd)audio(); /* libera o som ainda dentro do toque; o giro começa logo depois */
+ stage.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"});setTimeout(spin,RM?0:450)};
 
 hub.addEventListener("click",spin);
 barS.addEventListener("click",goSpin);
@@ -604,7 +707,7 @@ $("wipeY").addEventListener("click",()=>{const m=$("wipeMsg");
  if(busy){m.textContent="Espere a roleta parar e toque de novo.";return}
  try{localStorage.removeItem(KEY)}catch(e){}
  S=def();reix();stSet();cur=null;undoId="";wait=false;lapShow=false;nSpin=0;note.value="";$("wipeQ").hidden=true;
- drawFilters();drawStreaming();drawStars();updCount();drawMine();updSum();showResult(false);
+ drawFilters();drawStreaming();drawStars();updCount();drawMine();updSum();showResult(false);drawSnd();
  m.textContent="Pronto: giros, listas e respostas deste aparelho foram apagados."});
 
 /* importação do que a pessoa já viu: o arquivo é lido aqui mesmo, sem sair do aparelho */
@@ -752,11 +855,12 @@ const start=d=>{const ls=loadLS();S=Object.assign(def(),d&&d.f?d:(ls||{}));
  if(Array.isArray(S.recent)&&!S.hist.length)S.hist=S.recent; /* antes só os 60 últimos sorteados ficavam guardados */
  delete S.recent;
  if(typeof S.brN!=="number")S.brN=0;
+ if(typeof S.snd!=="boolean")S.snd=true; /* som: ligado para quem nunca escolheu */
  if(!(Number.isInteger(S.lastN)&&S.lastN>=0&&S.lastN<NP))S.lastN=-1; /* versões antigas não guardavam a casa da bolinha */
  curC=S.lastN<0?0:pcol(S.lastN);RHO=Math.max(0,S.lastN)*PA;
  reix();note.value=S.note||"";
  if(matchMedia("(min-width: 900px)").matches)filt.open=true;
- drawWheel();place(W,RHO,RP);drawFilters();updCount();drawMine();drawStars();updSum();
+ drawWheel();place(W,RHO,RP);drawFilters();updCount();drawMine();drawStars();updSum();drawSnd();
  loadCatalog()};
 const H=self.claude&&self.claude.hot;
 if(H&&H.snapshot)H.snapshot(()=>S);

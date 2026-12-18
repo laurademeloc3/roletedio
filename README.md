@@ -36,5 +36,6 @@ Para atualizar fora de hora: aba Actions > "Atualizar e publicar o site" > Run w
 - Títulos no Brasil, sinopses, cartazes e trailers (o link abre o vídeo no YouTube): [TMDB](https://www.themoviedb.org/). O uso gratuito da API vale só para projetos sem fins comerciais.
 - Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. O arquivo `site/tmdb.svg` é o logo oficial deles ("Alt short", baixado da [página de logos do TMDB](https://www.themoviedb.org/about/logos-attribution)), usado só no crédito do rodapé e sem alteração.
 - Fontes Rye e Oswald, sob a licença SIL Open Font License 1.1 (`site/fonts/OFL.txt`).
+- Som do giro (a bolinha rolando e batendo nas casas e um projetor de cinema ao fundo): criado na hora pelo navegador, dentro da própria página. Não há arquivo de áudio nem gravação de terceiros.
 
 Quem usa o site não tem cadastro: giros e listas ficam guardados só no aparelho da pessoa.
