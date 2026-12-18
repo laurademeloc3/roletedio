@@ -39,7 +39,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Atualiza os streamings"
+            git commit -m "Atualiza os dados do TMDB"
             git push || echo "::warning::Não consegui guardar os dados no repositório; o site foi publicado mesmo assim."
           fi
 

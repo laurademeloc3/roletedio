@@ -67,7 +67,9 @@ main .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);padding-bot
 @media(min-width:900px){main .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.left{position:sticky;top:14px}}
 .stage{position:relative;width:min(92vw,460px);aspect-ratio:1}
 .stage::before{content:"";position:absolute;inset:2%;border-radius:50%;box-shadow:0 24px 34px rgba(0,0,0,.65)}
-.bowl,.rot,.arm{position:absolute;inset:0}
+.bowl,.rot,.arm,.clip{position:absolute;inset:0}
+/* as camadas que giram são quadradas: sem este recorte, os cantos saem da tela no celular, a página "alarga" e a barra de baixo fica cortada */
+.clip{overflow:hidden;border-radius:50%}
 .bowl,.rot svg{display:block;width:100%;height:100%}
 .spinning .rot,.spinning .arm{will-change:transform}
 .arm{pointer-events:none}
@@ -86,8 +88,8 @@ main .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);padding-bot
 <section class="left" aria-label="Roleta">
  <div class="stage" id="stage">
   <svg class="bowl" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="199.5" fill="#070606"/><circle cx="200" cy="200" r="186" fill="none" stroke="#1b1516" stroke-width="22"/><circle cx="200" cy="200" r="196.4" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2.2"/><circle cx="200" cy="200" r="198.4" fill="none" stroke="#c9a45c" stroke-width="1.5"/><g id="defl" fill="#c9a45c"></g></svg>
-  <div class="rot" id="rot"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Roleta de cassino com casas numeradas de 0 a 36"></svg></div>
-  <div class="arm" id="arm"><i class="ball" id="ball"></i></div>
+  <div class="clip"><div class="rot" id="rot"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Roleta de cassino com casas numeradas de 0 a 36"></svg></div>
+  <div class="arm" id="arm"><i class="ball" id="ball"></i></div></div>
   <button class="hub" id="spin" type="button" disabled>Girar</button>
  </div>
  <p class="count"><span id="count">Carregando o catálogo…</span><button class="link" id="goF" type="button">Ajustar filtros</button></p>
