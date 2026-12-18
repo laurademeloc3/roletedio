@@ -18,15 +18,15 @@ concurrency:
 
 jobs:
   montar:
-    name: Buscar os streamings e empacotar o site
+    name: Buscar os dados do TMDB e empacotar o site
     runs-on: ubuntu-latest
     steps:
       - name: Baixar os arquivos do repositório
         uses: actions/checkout@v6
 
-      # Consulta o TMDB e regrava site/streaming.json. Sem a chave, só avisa e segue.
-      # Se o TMDB estiver fora do ar, o site é publicado com os dados da semana anterior.
-      - name: Buscar os streamings no TMDB
+      # Consulta o TMDB e regrava os streamings, os títulos no Brasil e as fichas (sinopse e cartaz).
+      # Sem a chave, só avisa e segue. Se o TMDB estiver fora do ar, o site é publicado com os dados da semana anterior.
+      - name: Buscar os dados no TMDB
         continue-on-error: true
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}

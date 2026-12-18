@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Atualiza site/streaming.json: em quais serviços de streaming cada título do catálogo está no Brasil.
+"""Atualiza os dados que o site tira do TMDB, com uma consulta por título do catálogo:
 
-Fonte: API do TMDB, com dados de disponibilidade fornecidos pela JustWatch.
+- site/streaming.json: em quais serviços de streaming cada título está no Brasil (dados da JustWatch);
+- site/titulos.json: o título usado no Brasil, quando é diferente do que está no catálogo;
+- site/fichas/NN.json: sinopse em português e caminho do cartaz, em 64 arquivos pequenos
+  (a página só baixa o arquivo do título sorteado).
+
+Os cartazes não são copiados para cá: a página os carrega direto do servidor de imagens do TMDB.
 A chave vem da variável de ambiente TMDB_API_KEY (no GitHub: Settings > Secrets and variables > Actions).
-Só entram ofertas inclusas na assinatura, grátis ou grátis com anúncios. Aluguel e compra ficam de fora.
+Nos streamings só entram ofertas inclusas na assinatura, grátis ou grátis com anúncios. Aluguel e compra ficam de fora.
 Não usa nada além da biblioteca padrão do Python.
 """
 import collections
 import concurrent.futures
 import datetime
+import gzip
 import json
 import os
 import re
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,6 +29,12 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATALOG = os.path.join(ROOT, "site", "catalog.json")
 OUT = os.path.join(ROOT, "site", "streaming.json")
+TITULOS = os.path.join(ROOT, "site", "titulos.json")
+FICHAS = os.path.join(ROOT, "site", "fichas")
+PARTES = 64                          # em quantos arquivos as fichas são divididas (pelo número do código Q)
+SINOPSE_MAX = 900                    # sinopse mais longa que isso é cortada no fim de uma frase
+CARTAZ = re.compile(r"^/[A-Za-z0-9_-]{6,60}\.(?:jpg|jpeg|png|webp)$")  # só nome de arquivo, nunca um endereço
+TAMANHOS = ["w185", "w342"]          # larguras de cartaz pedidas ao TMDB (tela comum e tela de alta densidade)
 LOGO = os.path.join(ROOT, "site", "tmdb.svg")
 IDS = os.path.join(ROOT, "tools", "tmdb_ids.json")
 API_PADRAO = "https://api.themoviedb.org/3"
@@ -60,7 +73,7 @@ def _wait():
 def get(path, **params):
     """Chama a API e devolve o JSON; None quando o TMDB não conhece o endereço (404).
     As mensagens de erro citam só o caminho, nunca o endereço completo, para a chave não ir parar no registro."""
-    headers = {"Accept": "application/json", "User-Agent": "roletedio (site pessoal, sem fins comerciais)"}
+    headers = {"Accept": "application/json", "Accept-Encoding": "gzip", "User-Agent": "roletedio (site pessoal, sem fins comerciais)"}
     if len(KEY) > 60:
         headers["Authorization"] = "Bearer " + KEY  # token de leitura (o comprido)
     else:
@@ -70,7 +83,10 @@ def get(path, **params):
         _wait()
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
-                return json.load(r)
+                raw = r.read()
+                if (r.headers.get("Content-Encoding") or "").lower() == "gzip":
+                    raw = gzip.decompress(raw)
+                return json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
@@ -86,7 +102,7 @@ def get(path, **params):
                 time.sleep(2 + 2 * attempt)
             else:
                 raise RuntimeError("erro %d em %s" % (e.code, path)) from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, EOFError, ValueError):
             time.sleep(2 + 2 * attempt)
     raise RuntimeError("sem resposta em %s" % path)
 
@@ -101,8 +117,50 @@ def service(name):
     return ALIAS.get(n.lower(), n)
 
 
+def norm(s):
+    """Para comparar títulos: sem acentos, sem maiúsculas, só letras e números."""
+    return "".join(c for c in unicodedata.normalize("NFKD", s or "").casefold() if c.isalnum())
+
+
+def clean(s):
+    """Texto em uma linha só, sem caracteres de controle."""
+    return re.sub(r"\s+", " ", "".join(c if c.isprintable() else " " for c in (s or ""))).strip()
+
+
+def cut(s, limit=SINOPSE_MAX):
+    """Sinopse comprida demais termina na última frase que cabe."""
+    if len(s) <= limit:
+        return s
+    head = s[:limit]
+    stop = max(head.rfind(". "), head.rfind("! "), head.rfind("? "))
+    if stop >= limit * 0.6:
+        return head[:stop + 1]
+    return head[:head.rfind(" ")].rstrip(",;: ") + "…"
+
+
+def ficha(rec, kind, data):
+    """Título no Brasil, sinopse em português e cartaz de um título.
+    Devolve None quando o registro do TMDB parece ser de outra obra (nome diferente e ano distante)."""
+    tk, ok_, dk = ("title", "original_title", "release_date") if kind == "movie" else ("name", "original_name", "first_air_date")
+    tr = {}
+    for t in (data.get("translations") or {}).get("translations") or []:
+        tr[(t.get("iso_639_1"), t.get("iso_3166_1"))] = t.get("data") or {}
+    orig = clean(data.get(ok_))
+    theirs = {norm(orig), norm(data.get(tk))} | {norm(d.get(tk)) for d in tr.values()}
+    ours = {norm(rec.get(k)) for k in ("t", "o", "ot")}
+    year = (data.get(dk) or "")[:4]
+    near = year.isdigit() and isinstance(rec.get("y"), int) and abs(int(year) - rec["y"]) <= 1
+    if not near and not ((theirs & ours) - {""}):
+        return None
+    br, pt = tr.get(("pt", "BR")), tr.get(("pt", "PT"))
+    title = clean((br or {}).get(tk))  # só vale o título brasileiro escrito no TMDB; em branco, o do catálogo fica
+    overview = clean((br or {}).get("overview")) or clean((pt or {}).get("overview"))
+    poster = data.get("poster_path") or ""
+    return {"t": title[:200], "o": cut(overview), "p": poster if isinstance(poster, str) and CARTAZ.match(poster) else ""}
+
+
 def lookup(rec, ids):
-    """Devolve (situação, serviços) de um título do catálogo."""
+    """Devolve (situação, serviços, ficha) de um título do catálogo."""
     kind, tid = ids.get(rec["id"], (None, None))
     if not tid:  # sem código do TMDB no Wikidata: procura pelo código do IMDb
         found = get("/find/" + rec["imdb"], external_source="imdb_id") if rec.get("imdb") else None
@@ -113,18 +171,77 @@ def lookup(rec, ids):
                 kind, tid = k, hits[0]["id"]
                 break
         if not tid:
-            return "sem código", {}
-    data = get("/%s/%d/watch/providers" % (kind, tid))
+            return "sem código", {}, None
+    data = get("/%s/%d" % (kind, tid), language="pt-BR", append_to_response="watch/providers,translations")
     if data is None:
-        return "não encontrado", {}
-    here = (data.get("results") or {}).get(REGION) or {}
+        return "não encontrado", {}, None
+    here = ((data.get("watch/providers") or {}).get("results") or {}).get(REGION) or {}
     names = {}  # serviço -> True se ali o título exige assinatura; False se é grátis (com ou sem anúncios)
     for k in KINDS:
         for p in here.get(k) or []:
             s = service(p.get("provider_name"))
             if s:
                 names[s] = names.get(s, False) or k == "flatrate"
-    return "ok", names
+    f = ficha(rec, kind, data)
+    if f is None:
+        tk, dk = ("title", "release_date") if kind == "movie" else ("name", "first_air_date")
+        f = {"x": "%s (%s) aparece no TMDB como %s (%s)" % (rec["t"], rec.get("y"), clean(data.get(tk)) or "?", (data.get(dk) or "?")[:4])}
+    return "ok", names, f
+
+
+def parte(qid):
+    return int(qid[1:]) % PARTES
+
+
+def one_per_line(recs):
+    """Um registro por linha, na ordem dos códigos: o histórico do repositório mostra só o que mudou."""
+    rows = sorted(recs.items(), key=lambda kv: int(kv[0][1:]))
+    return ",\n".join("%s:%s" % (json.dumps(q), json.dumps(v, ensure_ascii=False, separators=(",", ":"))) for q, v in rows)
+
+
+def count_fichas():
+    n = 0
+    for i in range(PARTES):
+        try:
+            with open(os.path.join(FICHAS, "%02d.json" % i), encoding="utf-8") as fh:
+                n += len(json.load(fh))
+        except Exception:
+            pass
+    return n
+
+
+def write_fichas(today, cat, extras, sizes):
+    """Grava site/titulos.json e site/fichas/NN.json a partir das fichas aceitas."""
+    by = {r["id"]: r for r in cat}
+    titles = {q: f["t"] for q, f in extras.items() if f.get("t") and norm(f["t"]) != norm(by[q]["t"])}
+    fichas = {q: [f.get("o") or "", f.get("p") or ""] for q, f in extras.items() if f.get("o") or f.get("p")}
+    before = count_fichas()
+    if before and len(fichas) < 0.5 * before:
+        print("::warning::As fichas (sinopse e cartaz) caíram de %d para %d de uma vez. Parece erro: mantive as anteriores." % (before, len(fichas)))
+        return
+    os.makedirs(FICHAS, exist_ok=True)
+    for i in range(PARTES):
+        part = {q: v for q, v in fichas.items() if parte(q) == i}
+        with open(os.path.join(FICHAS, "%02d.json" % i), "w", encoding="utf-8") as fh:
+            fh.write("{\n" + one_per_line(part) + "\n}\n")
+    head = json.dumps({"date": today, "source": "TMDB", "fichas": PARTES, "sizes": sizes}, ensure_ascii=False, separators=(",", ":"))
+    with open(TITULOS, "w", encoding="utf-8") as fh:
+        fh.write(head[:-1] + ',"titles":{\n' + one_per_line(titles) + "\n}}\n")
+    n_o, n_p = sum(1 for v in fichas.values() if v[0]), sum(1 for v in fichas.values() if v[1])
+    print("Gravei %s e %s: %d títulos com nome brasileiro diferente do catálogo, %d sinopses, %d cartazes." % (
+        os.path.relpath(TITULOS, ROOT), os.path.relpath(FICHAS, ROOT), len(titles), n_o, n_p))
+    for q in sorted(titles, key=lambda q: int(q[1:]))[:12]:
+        print("  título: %s -> %s" % (by[q]["t"], titles[q]))
+
+
+def poster_sizes(cfg):
+    """Escolhe, entre as larguras que o TMDB oferece, a menor a partir de 180 e a menor a partir de 320."""
+    have = [s for s in ((cfg or {}).get("images") or {}).get("poster_sizes") or [] if isinstance(s, str) and re.fullmatch(r"w\d{2,4}", s)]
+    widths = sorted(int(s[1:]) for s in have)
+    pick = [next((w for w in widths if w >= need), None) for need in (180, 320)]
+    if None in pick or pick[0] == pick[1]:
+        return list(TAMANHOS)
+    return ["w%d" % w for w in pick]
 
 
 def fetch_logo():
@@ -151,7 +268,7 @@ def fetch_logo():
 
 def main():
     if not KEY:
-        print("::notice::Sem a chave do TMDB (segredo TMDB_API_KEY): os streamings não foram atualizados.")
+        print("::notice::Sem a chave do TMDB (segredo TMDB_API_KEY): os dados não foram atualizados.")
         return 0
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime("%Y-%m-%d")  # dia em Brasília
     if os.environ.get("FORCAR") != "1":
@@ -160,32 +277,41 @@ def main():
                 prev = json.load(fh)
         except Exception:
             prev = {}
-        if prev.get("date") == today and prev.get("titles"):
-            print("::notice::Os streamings já foram conferidos hoje; pulei a busca.")
+        try:
+            with open(TITULOS, encoding="utf-8") as fh:
+                prev_t = json.load(fh)
+        except Exception:
+            prev_t = {}
+        if prev.get("date") == today and prev.get("titles") and prev_t.get("date") == today:
+            print("::notice::Os dados do TMDB já foram conferidos hoje; pulei a busca.")
             return 0
     with open(CATALOG, encoding="utf-8") as fh:
         cat = [r for r in json.load(fh) if not r.get("off")]
     with open(IDS, encoding="utf-8") as fh:
         ids = {k: tuple(v) for k, v in json.load(fh).items()}
     try:
-        get("/configuration")  # uma consulta antes de disparar milhares: chave errada aparece logo
-        results, status, shown = {}, collections.Counter(), 0
+        cfg = get("/configuration")  # uma consulta antes de disparar milhares: chave errada aparece logo
+        results, extras, odd, status, shown = {}, {}, [], collections.Counter(), 0
         with concurrent.futures.ThreadPoolExecutor(WORKERS) as ex:
             futs = {ex.submit(lookup, r, ids): r for r in cat}
             for n, f in enumerate(concurrent.futures.as_completed(futs), 1):
                 r = futs[f]
                 try:
-                    st, names = f.result()
+                    st, names, extra = f.result()
                 except Fatal:
                     raise
                 except Exception as e:
-                    st, names = "erro", {}
+                    st, names, extra = "erro", {}, None
                     if shown < 5:
                         shown += 1
                         print("  falhou: %s (%s)" % (r["t"], e))
                 status[st] += 1
                 if names:
                     results[r["id"]] = names
+                if extra and "x" in extra:
+                    odd.append(extra["x"])
+                elif extra:
+                    extras[r["id"]] = extra
                 if n % 500 == 0:
                     print("  %d de %d títulos" % (n, len(cat)), flush=True)
     except Fatal as e:
@@ -226,6 +352,11 @@ def main():
     print("Gravei %s: %d títulos em %d serviços. Os maiores: %s" % (
         os.path.relpath(OUT, ROOT), len(results), len(services), ", ".join("%s (%d)" % (s, count[s]) for s in services[:10])))
     print("Gratuitos (sem assinatura): %s" % (", ".join("%s (%d)" % (s, count[s]) for s in services if s not in paid) or "nenhum"))
+    write_fichas(today, cat, extras, poster_sizes(cfg))
+    if odd:
+        print("::notice::%d títulos ficaram sem ficha porque o registro do TMDB parece ser de outra obra." % len(odd))
+        for line in sorted(odd)[:40]:
+            print("  " + line)
     return 0
 
 

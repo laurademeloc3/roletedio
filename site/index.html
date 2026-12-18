@@ -104,7 +104,22 @@ main .wrap{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);padding-bot
 .ph h2{font-size:24px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold2)}
 .ph p{margin:0;color:var(--soft)}
 .strip{margin:0;padding:8px 22px;background:var(--panel2);border-bottom:1px solid rgba(201,164,92,.2);font-size:14px;color:var(--soft)}
-.poster{margin:6px 6px 0;padding:18px 17px 19px;background:var(--pc);color:#f6eedd;border:1px solid var(--pb);border-radius:2px}
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:0 10px;margin:6px 6px 0}
+.top.cvd{grid-template-columns:clamp(96px,29vw,128px) minmax(0,1fr)}
+.tcol{display:grid;gap:10px;align-content:start;min-width:0}
+.tcol .chips{padding:2px 16px 0}
+.top.cvd .chips{padding:0 1px}
+.cover{aspect-ratio:2/3;align-self:start;background:var(--panel2);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.cover.on img{opacity:1}
+.poster{padding:18px 17px 19px;background:var(--pc);color:#f6eedd;border:1px solid var(--pb);border-radius:2px}
+.top.cvd .poster{padding:13px 13px 14px}
+.top.cvd .poster h2{font-size:clamp(21px,5.7vw,31px);margin:7px 0 3px}
+.top.cvd .kick{font-size:12px}
+.top.cvd .orig{font-size:14px}
+.syn p{margin:0;font-size:15px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.syn p.open{display:block}
+.syn .link{padding:0}
 .kick{margin:0;font-size:13px;font-weight:600;letter-spacing:.04em}
 .poster h2{font-size:clamp(27px,6.6vw,40px);font-weight:700;margin:10px 0 4px;overflow-wrap:anywhere}
 .orig{margin:0;font-size:15px}
@@ -227,9 +242,9 @@ footer p{margin:0 auto 6px;max-width:78ch}
 #stCred img{height:12px;width:auto;vertical-align:-1px;margin-right:6px}
 </style>
 <footer><div class="wrap">
-<p>Protótipo para teste. Giros, listas e respostas ficam só neste aparelho: a página não envia nada, a menos que você mande o resumo. Os links de notas, de onde assistir e do WhatsApp abrem outros sites, que têm as regras de privacidade deles.</p>
+<p>Protótipo para teste. Giros, listas e respostas ficam só neste aparelho: a página não envia nada, a menos que você mande o resumo.<span id="capaNote" hidden> Os cartazes vêm direto do servidor de imagens do TMDB, que recebe o endereço IP de quem abre a página, como acontece em qualquer site visitado.</span> Os links de notas, de onde assistir e do WhatsApp abrem outros sites, que têm as regras de privacidade deles.</p>
 <p>Catálogo, notas e prêmios vêm do Wikidata (dados abertos), com o ano em que cada nota foi registrada lá. Só entra título com nota em algum dos sites ou com prêmio ou indicação registrados. Os números da roleta são só cenário. “Onde assistir” abre a busca do JustWatch Brasil.</p>
-<p id="stCred" hidden><img id="tmdbLogo" alt="TMDB" hidden>Disponibilidade nos streamings: <a href="https://www.justwatch.com/br" target="_blank" rel="noopener noreferrer">JustWatch</a>, via <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>, conferida em <span id="stDate"></span>. Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. <span lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p>
+<p id="stCred" hidden><img id="tmdbLogo" alt="TMDB" hidden><span id="stCredS">Disponibilidade nos streamings: <a href="https://www.justwatch.com/br" target="_blank" rel="noopener noreferrer">JustWatch</a>, via <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>, conferida em <span id="stDate"></span>. </span><span id="ttCred"></span>Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. <span lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p>
 </div></footer>
 
 <style>
@@ -253,7 +268,9 @@ const NUMS=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,
 const RT=186,RP=127.5; /* raio da pista da bolinha e raio das casas, na escala do desenho (400 de largura) */
 const PC=["#9c111d","#0b090a","#0e6a45"],pcol=n=>n===0?2:n%2?0:1; /* vermelho, preto, verde */
 const def=()=>({f:{k:"all",o:"mix",c:"",g:[],d:"",e:"",r:0},my:[],spins:0,days:[],want:[],seen:[],hist:[],brN:0,last:"",lastC:0,lastN:-1,lastF:"",rating:0,note:""});
-let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false;
+let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false,TT=null,imgOK=null,synId="";
+/* dados do TMDB: TT = títulos no Brasil; fichas (sinopse e cartaz) chegam em arquivos pequenos, só o do título sorteado */
+const FS=new Map(),FD=new Map(),PD=new Map(),CV=new Map(),IMG="https://image.tmdb.org/t/p/",POSTER=/^\/[A-Za-z0-9_-]{6,60}\.(?:jpg|jpeg|png|webp)$/;
 
 /* listas grandes (o que já vi pode vir de uma importação) também ficam em conjuntos, para a consulta ser rápida */
 const ix={seen:new Set(),want:new Set(),hist:new Set()};
@@ -351,14 +368,16 @@ const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="
 const MAINSV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Apple TV+","Paramount+","Telecine","MUBI","Looke","Claro tv+","Pluto TV","Mercado Play","NetMovies","Plex"]; /* os mais comuns no Brasil vêm primeiro; o resto, por quantidade */
 const MINSV=8,TOPSV=15,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
 const stSet=()=>{myIx=null;if(ST&&S.my.length){const a=S.my.map(n=>ST.ix[n]).filter(i=>i!==undefined);if(a.length)myIx=new Set(a)}};
-const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;$("stCred").hidden=true;return}
+const drawCred=()=>{$("stCred").hidden=!ST&&!TT;$("stCredS").hidden=!ST;if(ST)$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4);
+ $("ttCred").textContent=TT?(TT.n?"Títulos no Brasil, sinopses e cartazes: TMDB. ":"Títulos no Brasil: TMDB. "):"";$("capaNote").hidden=!(TT&&TT.n)};
+const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;drawCred();return}
  g.hidden=false;
  /* a lista começa pelos 14 maiores; os que a pessoa marcou aparecem sempre */
  $("stMore").hidden=ST.show.length<=TOPSV;$("stMore").textContent=stAll?"Mostrar só os principais":`Mostrar todos os ${ST.show.length}`;
  $("stChips").innerHTML=ST.show.filter((i,k)=>stAll||k<TOPSV||S.my.includes(ST.services[i])).map(i=>{const n=ST.services[i];return `<button type="button" class="chip" data-s="${esc(n)}" aria-pressed="${S.my.includes(n)}">${esc(n)} (${nf(ST.n[i])})${ST.free&&ST.free[i]?" · grátis":""}</button>`}).join("");
  $("stHint").textContent=`Marque os que você tem: a roleta passa a sortear só o que está incluso neles.${ST.free&&ST.free.some(Boolean)?" Os que trazem “grátis” não pedem assinatura.":""} Aluguel e compra não contam. Disponibilidade no Brasil conferida em ${dm(ST.date)}; pode mudar.`;
  $("stNone").hidden=!S.my.length;
- $("stCred").hidden=false;$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4)};
+ drawCred()};
 const drawPre=()=>{const now=fkey(S.f);document.querySelectorAll("[data-p]").forEach(b=>{b.setAttribute("aria-pressed",fkey(Object.assign(def().f,PRE[b.dataset.p]))===now);b.disabled=!ready||busy})};
 const updBar=()=>{const on=ready&&!stageVis;bar.hidden=!on;document.body.classList.toggle("hasbar",on)};
 const updCount=()=>{$("fsum").textContent="Filtros: "+(fdesc()||"nenhum, todos os títulos valem");drawPre();
@@ -383,6 +402,21 @@ const mcU=x=>"https://www.metacritic.com/search/"+encodeURIComponent(x.o||x.t)+"
 const out=(u,t,c)=>`<a${c?` class="${c}"`:""} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 const PH='<div class="ph"><h2>A mesa está aberta</h2><p>Toque em Girar, no centro da roleta, ou use um atalho. O sorteado aparece aqui, com as notas e onde assistir no Brasil.</p></div>';
 const strip=btn=>{const u=undoId&&byId[undoId];return u?`<p class="strip">“${esc(u.t)}” saiu da roleta: marcado como já visto.${btn?' <button type="button" class="link" data-a="undo">Desfazer</button>':""}</p>`:""};
+const ficha=id=>{if(!TT||!TT.n||!/^Q\d+$/.test(id))return Promise.resolve(null);
+ const k=Number(id.slice(1))%TT.n;
+ if(!FS.has(k))FS.set(k,fetch(`fichas/${String(k).padStart(2,"0")}.json`).then(r=>r.ok?r.json():{}).catch(()=>{FS.delete(k);return {}}));
+ return FS.get(k).then(o=>{const v=o&&o[id];return Array.isArray(v)?v:null})};
+/* o cartaz vem do servidor de imagens do TMDB; se a primeira tentativa falhar (página que bloqueia imagens de fora), não tenta mais */
+const cover=(x,p)=>{if(imgOK===false||CV.has(x.id)||!POSTER.test(p||""))return;
+ const im=new Image(),c={im,st:0},[a,b]=TT.sz;CV.set(x.id,c);
+ im.alt="Cartaz de "+x.t;im.decoding="async";im.setAttribute("referrerpolicy","no-referrer");
+ im.onload=()=>{c.st=1;imgOK=true;const bx=$("cv");if(bx&&cur===x)bx.classList.add("on")};
+ im.onerror=()=>{c.st=2;if(imgOK===null)imgOK=false;if(cur===x&&!busy)showResult(false)};
+ im.sizes="128px";im.srcset=`${IMG}${a}${p} ${a.slice(1)}w, ${IMG}${b}${p} ${b.slice(1)}w`;im.src=IMG+a+p};
+/* chamada assim que o título é escolhido: a ficha e o cartaz carregam enquanto a roleta gira */
+const prep=x=>{if(!PD.has(x.id))PD.set(x.id,ficha(x.id).then(v=>{FD.set(x.id,v);if(v)cover(x,v[1]);if(cur===x&&!busy)showResult(false)}));return PD.get(x.id)};
+const synFit=()=>{const p=$("synT"),b=$("synB");if(!p||!b)return;const open=p.classList.contains("open");
+ b.hidden=!open&&p.scrollHeight<=p.clientHeight+2;b.textContent=open?"Ler menos":"Ler mais";b.setAttribute("aria-expanded",open)};
 const showResult=anim=>{const x=cur;
  if(!x){res.innerHTML=wait?strip(false)+'<div class="ph"><h2>Girando outra…</h2><p>Já vem a próxima sugestão.</p></div>':strip(true)+PH;return}
  const inW=ix.want.has(x.id),seen=ix.seen.has(x.id),B=[],aw=x.aw||[0,0],more=[];
@@ -399,15 +433,19 @@ const showResult=anim=>{const x=cur;
  const who=x.d&&x.p&&!x.p.some(n=>x.d.includes(n))?`<p class="hint">${x.k==="f"?"Direção":"Criação"}: ${esc(x.p.join(" e "))}</p>`:"";
  const bd=b=>`<small>${b[0]}</small><b>${esc(b[1])}</b><small>${esc(b[2])}</small>`;
  const sv=ST?(ST.titles[x.id]||[]).map(i=>ST.services[i]):[];
+ const f=FD.get(x.id),c=CV.get(x.id),cv=!!c&&c.st!==2,syn=f&&typeof f[0]==="string"?f[0]:"";
+ const og=x.o||(x.t0&&nrm(x.t0)!==nrm(x.t)?x.t0:""),tags=(x.br?'<span class="gtag br">Nacional</span>':"")+x.g.map(g=>`<span class="gtag">${esc(G[g]||g)}</span>`).join("");
+ if(!FD.has(x.id))prep(x);
  const avail=!ST?"":sv.length?`<p class="avail"><span class="cap">Incluso ou grátis em</span>${sv.map(n=>S.my.includes(n)?`<b>${esc(n)}</b>`:esc(n)).join(" · ")}</p>`:`<p class="hint">Não achei este título incluso em nenhum streaming no Brasil (checagem de ${dm(ST.date)}). Pode estar para alugar ou comprar.</p>`;
  res.innerHTML=strip(!busy)+(lapShow?'<p class="strip">Você já passou por todas as opções desse tipo. A roleta começou a repetir.</p>':"")+
-`<div class="poster${anim?" reveal":""}" style="--pc:${PC[curC]};--pb:${curC===1?"rgba(201,164,92,.6)":PC[curC]}"><p class="kick">${esc(kind(x))}</p><h2>${esc(x.t)}</h2>${x.o?`<p class="orig">${esc(x.o)}</p>`:""}</div>
-<div class="rb">${desc?`<p class="desc">${esc(desc)}</p>`:""}${who}
-<div class="chips">${x.br?'<span class="gtag br">Nacional</span>':""}${x.g.map(g=>`<span class="gtag">${esc(G[g]||g)}</span>`).join("")}</div>
+`<div class="top${cv?" cvd":""}${anim?" reveal":""}">${cv?`<div class="cover${c.st===1?" on":""}" id="cv"></div>`:""}<div class="tcol"><div class="poster" style="--pc:${PC[curC]};--pb:${curC===1?"rgba(201,164,92,.6)":PC[curC]}"><p class="kick">${esc(kind(x))}</p><h2>${esc(x.t)}</h2>${og?`<p class="orig">${esc(og)}</p>`:""}</div>${tags?`<div class="chips">${tags}</div>`:""}</div></div>
+<div class="rb">${desc?`<p class="desc">${esc(desc)}</p>`:""}${who}${syn?`<div class="syn"><p id="synT"${synId===x.id?' class="open"':""}>${esc(syn)}</p><button type="button" class="link" data-a="syn" id="synB" hidden>Ler mais</button></div>`:""}
 <div class="badges">${B.map(b=>b[3]?out(b[3],bd(b),"badge"):`<div class="badge">${bd(b)}</div>`).join("")}</div>
 <p class="hint">Notas e prêmios como estão registrados no Wikidata. Toque numa nota para ver o valor atual.${more.length?" Ver também: "+more.join(" · ")+".":""}</p>
 ${avail}<div class="acts"><button type="button" class="btn pri" data-a="want" aria-pressed="${inW}">${inW?"Na minha lista":"Vou assistir"}</button><button type="button" class="btn" data-a="seen"${seen?" disabled":""}>${seen?"Fora da roleta":"Já vi"}</button><button type="button" class="btn" data-a="again">Girar de novo</button></div>
-${out(jw(x.t),"Onde assistir no Brasil","where")}</div>`};
+${out(jw(x.t),"Onde assistir no Brasil","where")}</div>`;
+ if(cv)$("cv").appendChild(c.im);
+ synFit()};
 
 const li=(x,extra)=>`<li><span>${esc(x.t)} (${x.y})</span>${extra}</li>`;
 const drawSeen=()=>{const ul=$("sl"),n=S.seen.length;$("seenN").textContent=nf(n);$("seenE").hidden=n>0;$("unsee").hidden=!n;
@@ -441,7 +479,7 @@ const e3=t=>1-Math.pow(1-t,3),e4=t=>1-Math.pow(1-t,4),eio=t=>t<.5?2*t*t:1-Math.p
 const spin=()=>{if(busy||!ready)return;const P=pool();if(!P.length)return;
  busy=true;hub.disabled=barS.disabled=true;drawPre();
  if(keepUndo)keepUndo=false;else undoId="";
- const w=choose(P);
+ const w=choose(P);prep(w);
  let n=Math.floor(Math.random()*NP);if(n===S.lastN)n=(n+1+Math.floor(Math.random()*(NP-1)))%NP; /* a casa é só cenário: qualquer uma, menos a da vez anterior */
  const long=!nSpin++,dur=long?4600:2200; /* o primeiro giro da visita é o longo; os seguintes são rápidos */
  const W0=W,W1=W+360*(long?2:1)+Math.random()*360,R0=RHO;
@@ -475,11 +513,13 @@ $("stNone").addEventListener("click",()=>{S.my=[];stSet();save();drawStreaming()
 sel.addEventListener("change",()=>{if(sel.value){S.f.o="c";S.f.c=sel.value}else{S.f.o="mix";S.f.c=""}changed()});
 $("clear").addEventListener("click",()=>{S.f=def().f;changed()});
 $("goF").addEventListener("click",()=>{filt.open=true;filt.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"})});
+addEventListener("resize",synFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(synFit,()=>{});
 res.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
  if(a==="undo"){if(busy||!undoId)return;const id=undoId,x=byId[id];undoId="";drop("seen",id);
   if(x&&!x.off){cur=x;S.last=id;lapShow=false}
   refresh();return}
  if(!cur)return;const id=cur.id;
+ if(a==="syn"){synId=synId===id?"":id;$("synT").classList.toggle("open",synId===id);synFit();return}
  if(a==="again"){goSpin();return}
  if(a==="want"){if(ix.want.has(id))drop("want",id);else put("want",id);refresh();return}
  if(a==="seen"&&!ix.seen.has(id)){put("seen",id);drop("want",id);undoId=id;S.last="";cur=null;
@@ -520,7 +560,7 @@ $("wipeY").addEventListener("click",()=>{const m=$("wipeMsg");
 const nrm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"");
 const mkIdx=()=>{IDX={n:new Map(),i:new Map()};
  for(const x of D){if(x.imdb)IDX.i.set(x.imdb,x.id);
-  for(const t of [x.t,x.o,x.ot]){const k=nrm(t);if(k&&!IDX.n.has(k+"|"+x.y))IDX.n.set(k+"|"+x.y,x.id)}}};
+  for(const t of [x.t,x.t0,x.o,x.ot]){const k=nrm(t);if(k&&!IDX.n.has(k+"|"+x.y))IDX.n.set(k+"|"+x.y,x.id)}}};
 const findName=(name,year)=>{const k=nrm(name),y=parseInt(year,10);if(!k||!y)return null;
  for(const d of [0,-1,1]){const id=IDX.n.get(k+"|"+(y+d));if(id)return id}return null};
 const csvParse=t=>{const rows=[];let r=[],c="",inQ=false;t=t.replace(/^\ufeff/,"");
@@ -587,7 +627,12 @@ $("imp").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0]
 const migrate=()=>{const map={};for(const x of ALL){map[slug(x.t+"-"+x.y)]=x.id;if(x.o)map[slug(x.o+"-"+x.y)]=x.id}
  const conv=id=>byId[id]?id:(map[id]||null),fix=a=>[...new Set(a.map(conv).filter(Boolean))];
  S.want=fix(S.want);S.seen=fix(S.seen);S.hist=fix(S.hist).filter(id=>!byId[id].off);S.last=conv(S.last)||"";reix()};
-const loadCatalog=async()=>{const cnt=$("count");
+const loadTitles=async()=>{try{const r=await fetch("titulos.json");if(!r.ok)return null;const d=await r.json();
+  if(!d||!d.titles||typeof d.titles!=="object")return null;
+  d.n=Number.isInteger(d.fichas)&&d.fichas>0&&d.fichas<=256?d.fichas:0;
+  d.sz=Array.isArray(d.sizes)&&d.sizes.length===2&&d.sizes.every(z=>/^w\d{2,4}$/.test(z))?d.sizes:["w185","w342"];
+  return d}catch(e){return null}};
+const loadCatalog=async()=>{const cnt=$("count"),tp=loadTitles();
  try{const r=await fetch("catalog.json");if(!r.ok)throw new Error(r.status);
   let txt="";
   if(r.body&&r.body.getReader){const rd=r.body.getReader(),dc=new TextDecoder();let got=0;
@@ -596,6 +641,10 @@ const loadCatalog=async()=>{const cnt=$("count");
   else txt=await r.text();
   /* títulos marcados com off saíram do sorteio, mas continuam aqui para as listas já salvas mostrarem o nome */
   ALL=JSON.parse(txt);byId={};for(const x of ALL)byId[x.id]=x;D=ALL.filter(x=>!x.off);IDX=null;
+  /* títulos usados no Brasil (TMDB): entram por cima dos do catálogo; o anterior fica em t0 */
+  let to;TT=await Promise.race([tp,new Promise(ok=>{to=setTimeout(()=>ok(null),4000)})]);clearTimeout(to);
+  if(TT)for(const id in TT.titles){const x=byId[id],t=TT.titles[id];if(x&&typeof t==="string"&&t.trim()&&t.length<=200){x.t0=x.t;x.t=t.trim()}}
+  drawCred();
   migrate();drawCountries();ready=true;save();
   drawFilters();updCount();drawMine();updSum();updBar();
   if(S.last&&byId[S.last]&&!byId[S.last].off){cur=byId[S.last];showResult(false)}
