@@ -24,8 +24,9 @@ FAMILIA_VOTOS = 300
 # Peso no sorteio. A nota entra "amortecida": com poucos votos a média vale menos e é puxada para MEDIA
 # (é o cálculo que os sites de cinema usam nas listas de melhores). Depois vem a fama:
 # os muito conhecidos pesam menos (a chance de já ter visto é grande) e os de pouquíssimos votos também (nota pouco confiável).
-MEDIA, CONFIANCA = 6.8, 150
-FATOR = {0: 0.4, 1: 0.7, 2: 0.85}
+# CONFIANCA alta de propósito: lançamento e título de fã-clube costumam estrear com nota inflada por poucas centenas de votos.
+MEDIA, CONFIANCA = 6.8, 400
+FATOR = {0: 0.4, 1: 0.7, 2: 0.7}
 FATOR_POUCOS_VOTOS = 0.5
 FAIXAS = {"br": (1000, 200, 60), "movie": (10000, 2000, 300), "tv": (3000, 700, 150)}  # votos: muito conhecido, conhecido, poucos
 
@@ -235,9 +236,14 @@ def nomes(tipo, data, antes=None):
     return t, o, ot
 
 
+def poucos_votos(tipo, br, votos):
+    """A nota vem de pouca gente? A página avisa isso ao lado da nota."""
+    return votos < FAIXAS["br" if br else tipo][2]
+
+
 def peso(tipo, br, nota, votos):
     """(faixa de fama, peso no sorteio). Faixa 0 = muito conhecido, 1 = conhecido, 2 = pouco conhecido.
-    O peso vai de 0,05 a 0,85, em passos de 0,05 (assim o arquivo não muda toda semana por causa de meia dúzia de votos)."""
+    O peso vai de 0,05 a 0,7, em passos de 0,05 (assim o arquivo não muda toda semana por causa de meia dúzia de votos)."""
     alto, medio, poucos = FAIXAS["br" if br else tipo]
     faixa = 0 if votos >= alto else 1 if votos >= medio else 2
     amortecida = (votos * nota + CONFIANCA * MEDIA) / (votos + CONFIANCA)
@@ -301,6 +307,8 @@ def registro(tipo, tid, data, antes=None):
     if gente:
         rec["p"] = gente
     rec["tm"] = round(nota, 1)
+    if poucos_votos(tipo, br, votos):
+        rec["pv"] = 1
     if isinstance(imdb, str) and re.fullmatch(r"tt\d{6,10}", imdb):
         rec["imdb"] = imdb
     rec["c"] = cs

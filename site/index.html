@@ -40,6 +40,8 @@ button{cursor:pointer}
 .chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#24130a;font-weight:600}
 .chip:disabled{opacity:.5;cursor:default}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px} /* no cartão: quatro botões em duas linhas iguais */
+.acts.quad .btn{padding:10px 6px;text-align:center;letter-spacing:.09em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -64,7 +66,7 @@ h1{font-family:var(--door);font-weight:400;font-size:clamp(27px,calc((100vw - 11
 <header><div class="wrap">
 <div class="marquee"><h1>Roletédio</h1></div>
 <p class="board">Contra o tédio de escolher o que assistir</p>
-<p class="lead">Quase 3 mil filmes e séries bem avaliados. Sem cadastro: seus giros e listas ficam só neste aparelho.</p>
+<p class="lead"><span id="leadN">Milhares de</span> filmes e séries bem avaliados. Sem cadastro: seus giros e listas ficam só neste aparelho.</p>
 </div></header>
 
 <style>
@@ -161,7 +163,6 @@ div.badge{border-style:dashed}
 .badge b+small{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--soft)}
 .badge b{font:600 31px/1.1 var(--disp);letter-spacing:.02em;color:#fff3d6}
 .where{justify-self:start;padding:8px 0}
-.outs{display:flex;flex-wrap:wrap;gap:0 24px}
 .avail{margin:0;font-size:17px}
 .avail b{color:var(--gold2);font-weight:600}
 .avail .cap{display:block;margin:0 0 4px}
@@ -470,7 +471,7 @@ const showResult=anim=>{const x=cur;
  if(x.im)B.push(["IMDb",dec(x.im),x.imd?"nota de "+x.imd:"público",imdbU(x)]);
  if(x.lb)B.push(["Letterboxd",dec(x.lb),"de 5",lbU(x)]);
  if(x.mc)B.push(["Metacritic",String(x.mc),"de 100",mcU(x)]);
- if(x.tm&&XID.test(x.id))B.push(["TMDB",dec(x.tm.toFixed(1)),"de 10",tmU(x)]);
+ if(x.tm&&XID.test(x.id))B.push(["TMDB",dec(x.tm.toFixed(1)),x.pv?"de 10 · poucos votos":"de 10",tmU(x)]);
  if(aw[0])B.push([aw[0]===1?"Prêmio":"Prêmios",nf(aw[0]),aw[1]?"e "+pl(aw[1],"indicação","indicações"):"no Wikidata",""]);
  else if(aw[1])B.push([aw[1]===1?"Indicação":"Indicações",nf(aw[1]),aw[1]===1?"a prêmio":"a prêmios",""]);
  if(!x.rt)more.push(out(rtU(x),"Rotten Tomatoes"));
@@ -490,9 +491,9 @@ const showResult=anim=>{const x=cur;
 `<div class="top${cv?" cvd":""}${anim?" reveal":""}">${cv?`<div class="cover${c.st===1?" on":""}" id="cv"></div>`:""}<div class="tcol"><div class="poster"><p class="kick">${esc(kind(x))}</p><h2>${esc(x.t)}</h2>${og?`<p class="orig">${esc(og)}</p>`:""}</div>${tags?`<div class="chips">${tags}</div>`:""}</div></div>
 <div class="rb">${desc?`<p class="desc">${esc(desc)}</p>`:""}${who}${syn?`<div class="syn"><p id="synT"${synId===x.id?' class="open"':""}>${esc(syn)}</p><button type="button" class="link" data-a="syn" id="synB" hidden>Ler mais</button></div>`:""}
 <div class="badges">${B.map(b=>b[3]?out(b[3],bd(b),"badge"):`<div class="badge">${bd(b)}</div>`).join("")}</div>
-<p class="hint">${XID.test(x.id)?"Nota do público no TMDB, de 0 a 10. Toque nela para abrir a página do título lá.":"Notas e prêmios como estão registrados no Wikidata. Toque numa nota para ver o valor atual."}${more.length?" Ver também: "+more.join(" · ")+".":""}</p>
-${avail}<div class="acts"><button type="button" class="btn pri" data-a="want" aria-pressed="${inW}">${inW?"Na minha lista":"Vou assistir"}</button><button type="button" class="btn" data-a="seen"${seen?" disabled":""}>${seen?"Fora da roleta":"Já vi"}</button><button type="button" class="btn" data-a="again">Girar de novo</button></div>
-<div class="outs">${out(jw(x.t),"Onde assistir no Brasil","where")}${out(tr,trKey?"Ver o trailer no YouTube":"Procurar o trailer no YouTube","where")}</div></div>`;
+<p class="hint">${XID.test(x.id)?"Nota do público no TMDB, de 0 a 10"+(x.pv?", ainda com poucos votos":"")+". Toque nela para abrir a página do título lá.":"Notas e prêmios como estão registrados no Wikidata. Toque numa nota para ver o valor atual."}${more.length?" Ver também: "+more.join(" · ")+".":""}</p>
+${avail}<div class="acts quad"><button type="button" class="btn pri" data-a="want" aria-pressed="${inW}">${inW?"Na minha lista":"Vou assistir"}</button><a class="btn" href="${esc(tr)}" target="_blank" rel="noopener noreferrer" title="Abre o YouTube">${trKey?"Ver trailer":"Procurar trailer"}</a><button type="button" class="btn" data-a="seen"${seen?" disabled":""}>${seen?"Fora da roleta":"Já vi"}</button><button type="button" class="btn" data-a="again">Girar de novo</button></div>
+${out(jw(x.t),"Onde assistir no Brasil","where")}</div>`;
  if(cv)$("cv").appendChild(c.im);
  synFit()};
 
@@ -697,7 +698,7 @@ const loadExtra=async()=>{try{const r=await fetch(DATA+"catalog-tmdb.json");if(!
    if(Array.isArray(x.p)){const pp=x.p.map(str).filter(Boolean).slice(0,3);if(pp.length)n.p=pp}
    if(typeof x.tm==="number"&&x.tm>0&&x.tm<=10)n.tm=x.tm;
    if(typeof x.imdb==="string"&&/^tt\d{6,10}$/.test(x.imdb))n.imdb=x.imdb;
-   if(x.br)n.br=1;
+   if(x.br)n.br=1;if(x.pv)n.pv=1;
    if(Number.isInteger(x.s)&&x.s>0&&x.s<200)n.s=x.s;
    if(Number.isInteger(x.end)&&x.end>=x.y&&x.end<=2100)n.end=x.end;
    list.push(n)}
@@ -718,7 +719,7 @@ const loadCatalog=async()=>{const cnt=$("count"),tp=loadTitles(),xp=loadExtra();
   /* títulos usados no Brasil (TMDB): entram por cima dos do catálogo; o anterior fica em t0 */
   let to;TT=await Promise.race([tp,new Promise(ok=>{to=setTimeout(()=>ok(null),4000)})]);clearTimeout(to);
   if(TT)for(const id in TT.titles){const x=byId[id],t=TT.titles[id];if(x&&typeof t==="string"&&t.trim()&&t.length<=200){x.t0=x.t;x.t=t.trim()}}
-  drawCred();
+  drawCred();$("leadN").textContent=D.length>=2000?"Mais de "+Math.floor(D.length/1000)+" mil":"Milhares de";
   migrate();drawCountries();drawYears();ready=true;save();
   drawFilters();updCount();drawMine();updSum();updBar();
   if(S.last&&byId[S.last]&&!byId[S.last].off){cur=byId[S.last];showResult(false)}
