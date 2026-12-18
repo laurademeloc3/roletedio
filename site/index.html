@@ -161,6 +161,7 @@ div.badge{border-style:dashed}
 .badge b+small{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--soft)}
 .badge b{font:600 31px/1.1 var(--disp);letter-spacing:.02em;color:#fff3d6}
 .where{justify-self:start;padding:8px 0}
+.outs{display:flex;flex-wrap:wrap;gap:0 24px}
 .avail{margin:0;font-size:17px}
 .avail b{color:var(--gold2);font-weight:600}
 .avail .cap{display:block;margin:0 0 4px}
@@ -192,9 +193,12 @@ select.on{background:var(--gold);border-color:var(--gold);color:#24130a;font-wei
   <select id="country"><option value="">Escolher país…</option></select>
   <p class="hint">Nacional é produção só do Brasil ou coprodução falada em português. A mistura só força 1 em 4 quando há pelo menos 15 nacionais dentro dos outros filtros.</p></div>
  <div class="grp"><h3 class="cap">Gênero (pode marcar vários)</h3><div class="chips" data-f="g"></div></div>
- <div class="grp"><h3 class="cap">Época</h3><div class="chips" data-f="e"></div></div>
+ <div class="grp"><h3 class="cap">Época</h3><div class="chips" data-f="e"></div>
+  <label class="selL" for="year">Ou a partir do ano:</label>
+  <select id="year"><option value="">Escolher ano…</option></select>
+  <p class="hint">Vale o ano de lançamento; em séries, o ano de estreia.</p></div>
  <div class="grp"><h3 class="cap">Duração</h3><div class="chips" data-f="d"></div><p class="hint">Em séries, vale a duração de um episódio. Com este filtro, quem não tem duração registrada fica de fora.</p></div>
- <div class="grp"><h3 class="cap">Nota mínima no Rotten Tomatoes</h3><div class="chips" data-f="r"></div><p class="hint">Quase todos os filmes estrangeiros têm essa nota. A maioria das séries e parte dos nacionais não tem (entraram por prêmios), então saem da roleta quando você usa este filtro.</p></div>
+ <div class="grp"><h3 class="cap">Nota mínima no Rotten Tomatoes</h3><div class="chips" data-f="r"></div><p class="hint">Só a parte do catálogo que veio do Wikidata tem essa nota (quase todos os filmes estrangeiros de lá). A maioria das séries, parte dos nacionais e os títulos que vieram do TMDB não têm, então saem da roleta quando você usa este filtro.</p></div>
  <button class="link" id="clear" type="button">Limpar filtros</button>
 </details>
 
@@ -269,8 +273,8 @@ footer p{margin:0 auto 6px;max-width:78ch}
 #stCred img{height:12px;width:auto;vertical-align:-1px;margin-right:6px}
 </style>
 <footer><div class="wrap">
-<p>Protótipo para teste. Giros, listas e respostas ficam só neste aparelho: a página não envia nada, a menos que você mande o resumo.<span id="capaNote" hidden> Os cartazes vêm direto do servidor de imagens do TMDB, que recebe o endereço IP de quem abre a página, como acontece em qualquer site visitado.</span> Os links de notas, de onde assistir e do WhatsApp abrem outros sites, que têm as regras de privacidade deles.</p>
-<p>Catálogo, notas e prêmios vêm do Wikidata (dados abertos), com o ano em que cada nota foi registrada lá. Só entra título com nota em algum dos sites ou com prêmio ou indicação registrados. “Onde assistir” abre a busca do JustWatch Brasil.</p>
+<p>Protótipo para teste. Giros, listas e respostas ficam só neste aparelho: a página não envia nada, a menos que você mande o resumo.<span id="capaNote" hidden> Os cartazes vêm direto do servidor de imagens do TMDB, que recebe o endereço IP de quem abre a página, como acontece em qualquer site visitado.</span> Os links de notas, de onde assistir, do trailer e do WhatsApp abrem outros sites, que têm as regras de privacidade deles.</p>
+<p>Catálogo, notas e prêmios vêm do Wikidata (dados abertos), com o ano em que cada nota foi registrada lá. Dali só entra título com nota em algum dos sites ou com prêmio ou indicação registrados.<span id="xtNote" hidden> Outra parte do catálogo vem direto do TMDB: títulos com nota do público de 6,5 para cima e um mínimo de votos, entre os mais conhecidos, os lançamentos dos últimos anos, séries e produções de vários países e épocas.</span> “Onde assistir” abre a busca do JustWatch Brasil.</p>
 <p id="stCred" hidden><img id="tmdbLogo" alt="TMDB" hidden><span id="stCredS">Disponibilidade nos streamings: <a href="https://www.justwatch.com/br" target="_blank" rel="noopener noreferrer">JustWatch</a>, via <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>, conferida em <span id="stDate"></span>. </span><span id="ttCred"></span>Este site usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. <span lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</span></p>
 </div></footer>
 
@@ -287,7 +291,7 @@ const NAME="Roletédio";
 const G={dr:"Drama",co:"Comédia",su:"Suspense",te:"Terror",cr:"Crime",ro:"Romance",fc:"Ficção científica",fa:"Fantasia",aa:"Ação e aventura",an:"Animação",mu:"Música",doc:"Documentário",hi:"Histórico"};
 const DATA=""; /* os dados ficam na mesma pasta da página */
 const $=id=>document.getElementById(id);
-const wheel=$("wheel"),rotEl=$("rot"),arm=$("arm"),ball=$("ball"),stage=$("stage"),hub=$("spin"),res=$("result"),filt=$("filters"),note=$("note"),bar=$("bar"),barS=$("barS"),sel=$("country");
+const wheel=$("wheel"),rotEl=$("rot"),arm=$("arm"),ball=$("ball"),stage=$("stage"),hub=$("spin"),res=$("result"),filt=$("filters"),note=$("note"),bar=$("bar"),barS=$("barS"),sel=$("country"),selY=$("year");
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEY="sessao-sorteada-v1"; /* o mesmo desde a primeira versão, para ninguém perder o que já salvou */
 const QN=15; /* a cota de nacionais ou de séries só vale com pelo menos 15 títulos do grupo dentro dos filtros */
@@ -296,9 +300,9 @@ const NP=36,PA=360/NP; /* 36 casas, cada uma com uma estrela */
 const RT=186,RP=127.5; /* raio da pista da bolinha e raio das casas, na escala do desenho (400 de largura) */
 const PC=["a","b"],pcol=n=>n%2; /* dois tons do veludo, alternados */
 const def=()=>({f:{k:"all",o:"mix",c:"",g:[],d:"",e:"",r:0},my:[],spins:0,days:[],want:[],seen:[],hist:[],brN:0,last:"",lastC:0,lastN:-1,lastF:"",rating:0,note:""});
-let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false,TT=null,imgOK=null,synId="";
-/* dados do TMDB: TT = títulos no Brasil; fichas (sinopse e cartaz) chegam em arquivos pequenos, só o do título sorteado */
-const FS=new Map(),FD=new Map(),PD=new Map(),CV=new Map(),IMG="https://image.tmdb.org/t/p/",POSTER=/^\/[A-Za-z0-9_-]{6,60}\.(?:jpg|jpeg|png|webp)$/;
+let S=def(),ALL=[],D=[],byId={},busy=false,cur=null,curC=0,ready=false,nSpin=0,undoId="",keepUndo=false,wait=false,lap=false,lapShow=false,stageVis=true,IDX=null,W=0,RHO=0,raf=0,ST=null,myIx=null,stAll=false,TT=null,XT=null,imgOK=null,synId="";
+/* dados do TMDB: TT = títulos no Brasil; XT = títulos que entram no catálogo direto de lá; fichas (sinopse, cartaz e trailer) chegam em arquivos pequenos, só o do título sorteado */
+const FS=new Map(),FD=new Map(),PD=new Map(),CV=new Map(),IMG="https://image.tmdb.org/t/p/",POSTER=/^\/[A-Za-z0-9_-]{6,60}\.(?:jpg|jpeg|png|webp)$/,XID=/^[MT]\d{1,9}$/; /* código de título vindo do TMDB: M + número (filme) ou T + número (série) */
 
 /* listas grandes (o que já vi pode vir de uma importação) também ficam em conjuntos, para a consulta ser rápida */
 const ix={seen:new Set(),want:new Set(),hist:new Set()};
@@ -322,7 +326,8 @@ const OPT={k:[["all","Filmes e séries"],["f","Só filmes"],["s","Só séries"]]
  e:[["","Qualquer"],["a","Antes de 1980"],["b","1980 a 1999"],["c","2000 a 2014"],["d","2015 em diante"]],
  d:[["","Qualquer"],["90","Curto: até 1h30"],["120","Até 2h"],["L","Longo: mais de 2h"]],
  r:[[0,"Qualquer"],[70,"70%+"],[80,"80%+"],[90,"90%+"],[95,"95%+"]]};
-const lab=(k,v)=>(OPT[k].find(o=>o[0]===v)||["",""])[1];
+const isY=v=>/^(19|20)\d\d$/.test(v); /* na época, o valor pode ser uma faixa (a, b, c, d) ou um ano: desse ano em diante */
+const lab=(k,v)=>k==="e"&&isY(v)?`De ${v} em diante`:(OPT[k].find(o=>o[0]===v)||["",""])[1];
 const ERA={a:y=>y<1980,b:y=>y>=1980&&y<2000,c:y=>y>=2000&&y<2015,d:y=>y>=2015};
 const DUR={"90":m=>m<=90,"120":m=>m<=120,L:m=>m>120};
 const PRE={any:{},short:{k:"f",d:"90"},long:{k:"f",d:"L"},br:{o:"br"},ser:{k:"s"}};
@@ -335,7 +340,7 @@ const ok=x=>{const f=S.f;
  if(f.o==="fo"&&x.br)return false;
  if(f.o==="c"&&!x.c.includes(f.c))return false;
  if(f.g.length&&!x.g.some(c=>f.g.includes(c)))return false;
- if(f.e&&ERA[f.e]&&!ERA[f.e](x.y))return false;
+ if(f.e&&(isY(f.e)?x.y<Number(f.e):ERA[f.e]&&!ERA[f.e](x.y)))return false;
  if(f.d&&!(x.m&&DUR[f.d](x.m)))return false;
  if(f.r&&(!x.rt||x.rt<f.r))return false;
  if(myIx){const a=ST.titles[x.id];if(!a||!a.some(i=>myIx.has(i)))return false}
@@ -392,7 +397,12 @@ const place=(w,rho,r)=>{rotEl.style.transform=`rotate(${w.toFixed(2)}deg)`;arm.s
 
 const drawFilters=()=>{document.querySelectorAll("[data-f]").forEach(box=>{const k=box.dataset.f;
  box.innerHTML=OPT[k].map(([v,t])=>{const on=k==="g"?S.f.g.includes(v):S.f[k]===v;return `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`}).join("")});
- sel.value=S.f.o==="c"?S.f.c:"";sel.classList.toggle("on",S.f.o==="c")};
+ sel.value=S.f.o==="c"?S.f.c:"";sel.classList.toggle("on",S.f.o==="c");
+ selY.value=isY(S.f.e)?S.f.e:"";selY.classList.toggle("on",isY(S.f.e))};
+/* anos para o filtro "a partir do ano": do mais recente até 1950, com quantos títulos ficam */
+const drawYears=()=>{const ys=D.map(x=>x.y).filter(Number.isInteger).sort((a,b)=>a-b),top=ys.length?ys[ys.length-1]:0;let h='<option value="">Escolher ano…</option>',i=ys.length;
+ for(let y=top;y>=1950;y--){while(i>0&&ys[i-1]>=y)i--;h+=`<option value="${y}">${y} em diante (${nf(ys.length-i)})</option>`}
+ selY.innerHTML=h;if(isY(S.f.e)&&(Number(S.f.e)>top||Number(S.f.e)<1950))S.f.e=""};
 const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="Brasil")n[c]=(n[c]||0)+1;
  const cs=Object.keys(n).filter(c=>n[c]>=5).sort((a,b)=>a.localeCompare(b,"pt-BR"));
  sel.innerHTML='<option value="">Escolher país…</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${nf(n[c])})</option>`).join("");
@@ -401,8 +411,10 @@ const drawCountries=()=>{const n={};for(const x of D)for(const c of x.c)if(c!=="
 const MAINSV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Apple TV+","Paramount+","Telecine","MUBI","Looke","Claro tv+","Pluto TV","Mercado Play","NetMovies","Plex"]; /* os mais comuns no Brasil vêm primeiro; o resto, por quantidade */
 const MINSV=8,TOPSV=15,dm=d=>d&&d.length>=10?d.slice(8,10)+"/"+d.slice(5,7):"";
 const stSet=()=>{myIx=null;if(ST&&S.my.length){const a=S.my.map(n=>ST.ix[n]).filter(i=>i!==undefined);if(a.length)myIx=new Set(a)}};
-const drawCred=()=>{$("stCred").hidden=!ST&&!TT;$("stCredS").hidden=!ST;if(ST)$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4);
- $("ttCred").textContent=TT?(TT.n?"Títulos no Brasil, sinopses e cartazes: TMDB. ":"Títulos no Brasil: TMDB. "):"";$("capaNote").hidden=!(TT&&TT.n)};
+const drawCred=()=>{$("stCred").hidden=!ST&&!TT&&!XT;$("stCredS").hidden=!ST;if(ST)$("stDate").textContent=dm(ST.date)+"/"+ST.date.slice(0,4);
+ const tc=[];if(XT)tc.push("parte do catálogo");if(TT)tc.push("títulos no Brasil");if(TT&&TT.n)tc.push("sinopses","cartazes","trailers");
+ $("ttCred").textContent=tc.length?cap(tc.length>1?tc.slice(0,-1).join(", ")+" e "+tc[tc.length-1]:tc[0])+": TMDB. ":"";
+ $("capaNote").hidden=!(TT&&TT.n);$("xtNote").hidden=!XT};
 const drawStreaming=()=>{const g=$("stGrp");if(!ST){g.hidden=true;drawCred();return}
  g.hidden=false;
  /* a lista começa pelos 14 maiores; os que a pessoa marcou aparecem sempre */
@@ -432,10 +444,11 @@ const imdbU=x=>/^tt\d+$/.test(x.imdb||"")?`https://www.imdb.com/title/${x.imdb}/
 const rtU=x=>/^[a-z]+\/[\w-]+$/i.test(x.rtid||"")?`https://www.rottentomatoes.com/${x.rtid}`:`https://www.rottentomatoes.com/search?search=${encodeURIComponent(x.o||x.t)}`;
 const lbU=x=>/^[a-z0-9-]+$/.test(x.lbid||"")?`https://letterboxd.com/film/${x.lbid}/`:`https://letterboxd.com/search/${encodeURIComponent(x.o||x.t).replace(/%20/g,"+")}/`;
 const mcU=x=>"https://www.metacritic.com/search/"+encodeURIComponent(x.o||x.t)+"/";
+const tmU=x=>`https://www.themoviedb.org/${x.id[0]==="M"?"movie":"tv"}/${x.id.slice(1)}`;
 const out=(u,t,c)=>`<a${c?` class="${c}"`:""} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 const PH='<div class="ph"><h2>A sessão vai começar</h2><p>Toque em Girar, no centro da roleta, ou use um atalho. O sorteado aparece aqui, com as notas e onde assistir no Brasil.</p></div>';
 const strip=btn=>{const u=undoId&&byId[undoId];return u?`<p class="strip">“${esc(u.t)}” saiu da roleta: marcado como já visto.${btn?' <button type="button" class="link" data-a="undo">Desfazer</button>':""}</p>`:""};
-const ficha=id=>{if(!TT||!TT.n||!/^Q\d+$/.test(id))return Promise.resolve(null);
+const ficha=id=>{if(!TT||!TT.n||!/^[QMT]\d+$/.test(id))return Promise.resolve(null);
  const k=Number(id.slice(1))%TT.n;
  if(!FS.has(k))FS.set(k,fetch(`${DATA}fichas/${String(k).padStart(2,"0")}.json`).then(r=>r.ok?r.json():{}).catch(()=>{FS.delete(k);return {}}));
  return FS.get(k).then(o=>{const v=o&&o[id];return Array.isArray(v)?v:null})};
@@ -457,6 +470,7 @@ const showResult=anim=>{const x=cur;
  if(x.im)B.push(["IMDb",dec(x.im),x.imd?"nota de "+x.imd:"público",imdbU(x)]);
  if(x.lb)B.push(["Letterboxd",dec(x.lb),"de 5",lbU(x)]);
  if(x.mc)B.push(["Metacritic",String(x.mc),"de 100",mcU(x)]);
+ if(x.tm&&XID.test(x.id))B.push(["TMDB",dec(x.tm.toFixed(1)),"de 10",tmU(x)]);
  if(aw[0])B.push([aw[0]===1?"Prêmio":"Prêmios",nf(aw[0]),aw[1]?"e "+pl(aw[1],"indicação","indicações"):"no Wikidata",""]);
  else if(aw[1])B.push([aw[1]===1?"Indicação":"Indicações",nf(aw[1]),aw[1]===1?"a prêmio":"a prêmios",""]);
  if(!x.rt)more.push(out(rtU(x),"Rotten Tomatoes"));
@@ -468,15 +482,17 @@ const showResult=anim=>{const x=cur;
  const sv=ST?(ST.titles[x.id]||[]).map(i=>ST.services[i]):[];
  const f=FD.get(x.id),c=CV.get(x.id),cv=!!c&&c.st!==2,syn=f&&typeof f[0]==="string"?f[0]:"";
  const og=x.o||(x.t0&&nrm(x.t0)!==nrm(x.t)?x.t0:""),tags=(x.br?'<span class="gtag br">Nacional</span>':"")+x.g.map(g=>`<span class="gtag">${esc(G[g]||g)}</span>`).join("");
+ /* trailer: link direto quando o TMDB traz o código do vídeo; senão, uma busca no YouTube */
+ const trKey=f&&typeof f[2]==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(f[2])?f[2]:"",tr=trKey?"https://www.youtube.com/watch?v="+trKey:"https://www.youtube.com/results?search_query="+encodeURIComponent(`${x.t} ${x.y} trailer`);
  if(!FD.has(x.id))prep(x);
  const avail=!ST?"":sv.length?`<p class="avail"><span class="cap">Incluso ou grátis em</span>${sv.map(n=>S.my.includes(n)?`<b>${esc(n)}</b>`:esc(n)).join(" · ")}</p>`:`<p class="hint">Não achei este título incluso em nenhum streaming no Brasil (checagem de ${dm(ST.date)}). Pode estar para alugar ou comprar.</p>`;
  res.innerHTML=strip(!busy)+(lapShow?'<p class="strip">Você já passou por todas as opções desse tipo. A roleta começou a repetir.</p>':"")+
 `<div class="top${cv?" cvd":""}${anim?" reveal":""}">${cv?`<div class="cover${c.st===1?" on":""}" id="cv"></div>`:""}<div class="tcol"><div class="poster"><p class="kick">${esc(kind(x))}</p><h2>${esc(x.t)}</h2>${og?`<p class="orig">${esc(og)}</p>`:""}</div>${tags?`<div class="chips">${tags}</div>`:""}</div></div>
 <div class="rb">${desc?`<p class="desc">${esc(desc)}</p>`:""}${who}${syn?`<div class="syn"><p id="synT"${synId===x.id?' class="open"':""}>${esc(syn)}</p><button type="button" class="link" data-a="syn" id="synB" hidden>Ler mais</button></div>`:""}
 <div class="badges">${B.map(b=>b[3]?out(b[3],bd(b),"badge"):`<div class="badge">${bd(b)}</div>`).join("")}</div>
-<p class="hint">Notas e prêmios como estão registrados no Wikidata. Toque numa nota para ver o valor atual.${more.length?" Ver também: "+more.join(" · ")+".":""}</p>
+<p class="hint">${XID.test(x.id)?"Nota do público no TMDB, de 0 a 10. Toque nela para abrir a página do título lá.":"Notas e prêmios como estão registrados no Wikidata. Toque numa nota para ver o valor atual."}${more.length?" Ver também: "+more.join(" · ")+".":""}</p>
 ${avail}<div class="acts"><button type="button" class="btn pri" data-a="want" aria-pressed="${inW}">${inW?"Na minha lista":"Vou assistir"}</button><button type="button" class="btn" data-a="seen"${seen?" disabled":""}>${seen?"Fora da roleta":"Já vi"}</button><button type="button" class="btn" data-a="again">Girar de novo</button></div>
-${out(jw(x.t),"Onde assistir no Brasil","where")}</div>`;
+<div class="outs">${out(jw(x.t),"Onde assistir no Brasil","where")}${out(tr,trKey?"Ver o trailer no YouTube":"Procurar o trailer no YouTube","where")}</div></div>`;
  if(cv)$("cv").appendChild(c.im);
  synFit()};
 
@@ -544,6 +560,7 @@ $("stChips").addEventListener("click",e=>{const b=e.target.closest("[data-s]");i
 $("stMore").addEventListener("click",()=>{stAll=!stAll;drawStreaming()});
 $("stNone").addEventListener("click",()=>{S.my=[];stSet();save();drawStreaming();updCount();if(cur)showResult(false)});
 sel.addEventListener("change",()=>{if(sel.value){S.f.o="c";S.f.c=sel.value}else{S.f.o="mix";S.f.c=""}changed()});
+selY.addEventListener("change",()=>{S.f.e=selY.value;changed()});
 $("clear").addEventListener("click",()=>{S.f=def().f;changed()});
 $("goF").addEventListener("click",()=>{filt.open=true;filt.scrollIntoView({behavior:RM?"auto":"smooth",block:"start"})});
 addEventListener("resize",synFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(synFit,()=>{});
@@ -657,15 +674,35 @@ const onFile=async file=>{const msg=$("impMsg"),say=t=>{msg.textContent=t};
 $("imp").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)onFile(f).then(()=>{try{e.target.value=""}catch(x){}})});
 
 /* listas salvas pelas versões anteriores: converte códigos antigos de título e descarta o que não existe mais */
-const migrate=()=>{const map={};for(const x of ALL){map[slug(x.t+"-"+x.y)]=x.id;if(x.o)map[slug(x.o+"-"+x.y)]=x.id}
- const conv=id=>byId[id]?id:(map[id]||null),fix=a=>[...new Set(a.map(conv).filter(Boolean))];
- S.want=fix(S.want);S.seen=fix(S.seen);S.hist=fix(S.hist).filter(id=>!byId[id].off);S.last=conv(S.last)||"";reix()};
+const migrate=()=>{const map={};for(const x of ALL){if(x.id[0]!=="Q")continue;map[slug(x.t+"-"+x.y)]=x.id;if(x.o)map[slug(x.o+"-"+x.y)]=x.id}
+ /* se o arquivo dos títulos do TMDB não veio (rede ruim), os códigos deles ficam guardados nas listas para a próxima visita */
+ const conv=id=>byId[id]?id:(map[id]||(!XT&&XID.test(id)?id:null)),fix=a=>[...new Set(a.map(conv).filter(Boolean))];
+ S.want=fix(S.want);S.seen=fix(S.seen);S.hist=fix(S.hist).filter(id=>!(byId[id]&&byId[id].off));S.last=conv(S.last)||"";reix()};
 const loadTitles=async()=>{try{const r=await fetch(DATA+"titulos.json");if(!r.ok)return null;const d=await r.json();
   if(!d||!d.titles||typeof d.titles!=="object")return null;
   d.n=Number.isInteger(d.fichas)&&d.fichas>0&&d.fichas<=256?d.fichas:0;
   d.sz=Array.isArray(d.sizes)&&d.sizes.length===2&&d.sizes.every(z=>/^w\d{2,4}$/.test(z))?d.sizes:["w185","w342"];
   return d}catch(e){return null}};
-const loadCatalog=async()=>{const cnt=$("count"),tp=loadTitles();
+/* títulos que vêm direto do TMDB (catalog-tmdb.json). Cada registro é conferido campo a campo antes de entrar */
+const loadExtra=async()=>{try{const r=await fetch(DATA+"catalog-tmdb.json");if(!r.ok)return null;const d=await r.json();
+  if(!d||!Array.isArray(d.titles))return null;
+  const str=v=>typeof v==="string"&&v.trim()?v.trim().slice(0,200):"",list=[];
+  for(const x of d.titles){if(!x||typeof x!=="object"||!XID.test(x.id)||!str(x.t)||!Number.isInteger(x.y)||x.y<1880||x.y>2100)continue;
+   const k=x.k==="s"||x.k==="m"?x.k:"f";
+   if(x.off){list.push({id:x.id,t:str(x.t),y:x.y,k,off:1});continue}
+   const n={id:x.id,t:str(x.t),y:x.y,k,g:(Array.isArray(x.g)?x.g:[]).filter(g=>typeof g==="string"&&G[g]),c:(Array.isArray(x.c)?x.c:[]).map(str).filter(Boolean).slice(0,4),
+    f:x.f===0||x.f===1?x.f:2,w:typeof x.w==="number"&&x.w>0&&x.w<=1?x.w:.3};
+   if(str(x.o))n.o=str(x.o);if(str(x.ot))n.ot=str(x.ot);
+   if(Number.isInteger(x.m)&&x.m>0&&x.m<1000)n.m=x.m;
+   if(Array.isArray(x.p)){const pp=x.p.map(str).filter(Boolean).slice(0,3);if(pp.length)n.p=pp}
+   if(typeof x.tm==="number"&&x.tm>0&&x.tm<=10)n.tm=x.tm;
+   if(typeof x.imdb==="string"&&/^tt\d{6,10}$/.test(x.imdb))n.imdb=x.imdb;
+   if(x.br)n.br=1;
+   if(Number.isInteger(x.s)&&x.s>0&&x.s<200)n.s=x.s;
+   if(Number.isInteger(x.end)&&x.end>=x.y&&x.end<=2100)n.end=x.end;
+   list.push(n)}
+  return {list,date:typeof d.date==="string"?d.date:""}}catch(e){return null}};
+const loadCatalog=async()=>{const cnt=$("count"),tp=loadTitles(),xp=loadExtra();
  try{const r=await fetch(DATA+"catalog.json");if(!r.ok)throw new Error(r.status);
   let txt="";
   if(r.body&&r.body.getReader){const rd=r.body.getReader(),dc=new TextDecoder();let got=0;
@@ -673,12 +710,16 @@ const loadCatalog=async()=>{const cnt=$("count"),tp=loadTitles();
    txt+=dc.decode()}
   else txt=await r.text();
   /* títulos marcados com off saíram do sorteio, mas continuam aqui para as listas já salvas mostrarem o nome */
-  ALL=JSON.parse(txt);byId={};for(const x of ALL)byId[x.id]=x;D=ALL.filter(x=>!x.off);IDX=null;
+  ALL=JSON.parse(txt);byId={};for(const x of ALL)byId[x.id]=x;
+  /* os títulos do TMDB entram depois dos do Wikidata; se o arquivo não vier em 15 s, a roleta abre só com os primeiros */
+  let tx;XT=await Promise.race([xp,new Promise(ok=>{tx=setTimeout(()=>ok(null),15000)})]);clearTimeout(tx);
+  if(XT)for(const x of XT.list)if(!byId[x.id]){byId[x.id]=x;ALL.push(x)}
+  D=ALL.filter(x=>!x.off);IDX=null;
   /* títulos usados no Brasil (TMDB): entram por cima dos do catálogo; o anterior fica em t0 */
   let to;TT=await Promise.race([tp,new Promise(ok=>{to=setTimeout(()=>ok(null),4000)})]);clearTimeout(to);
   if(TT)for(const id in TT.titles){const x=byId[id],t=TT.titles[id];if(x&&typeof t==="string"&&t.trim()&&t.length<=200){x.t0=x.t;x.t=t.trim()}}
   drawCred();
-  migrate();drawCountries();ready=true;save();
+  migrate();drawCountries();drawYears();ready=true;save();
   drawFilters();updCount();drawMine();updSum();updBar();
   if(S.last&&byId[S.last]&&!byId[S.last].off){cur=byId[S.last];showResult(false)}
   loadStreaming()}
@@ -700,7 +741,7 @@ const start=d=>{const ls=loadLS();S=Object.assign(def(),d&&d.f?d:(ls||{}));
  if(f.g.includes("br")){f.o="br";f.g=f.g.filter(g=>g!=="br")}
  f.g=f.g.filter(g=>G[g]);
  if(typeof f.d==="number")f.d=f.d===105?"120":""; /* opções antigas: "até 1h45" vira "até 2h"; "até 2h15" deixou de existir */
- for(const k of ["k","e","d","r"])if(!OPT[k].some(o=>o[0]===f[k]))f[k]=def().f[k];
+ for(const k of ["k","e","d","r"])if(!(k==="e"&&isY(f[k]))&&!OPT[k].some(o=>o[0]===f[k]))f[k]=def().f[k];
  if(f.o!=="c"&&!OPT.o.some(o=>o[0]===f.o))f.o="mix";
  if(f.o!=="c"||typeof f.c!=="string")f.c="";
  if(f.o==="c"&&!f.c)f.o="mix";

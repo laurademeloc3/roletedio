@@ -24,7 +24,7 @@ jobs:
       - name: Baixar os arquivos do repositório
         uses: actions/checkout@v6
 
-      # Consulta o TMDB e regrava os streamings, os títulos no Brasil e as fichas (sinopse e cartaz).
+      # Consulta o TMDB: colhe títulos novos para o catálogo e regrava os streamings, os títulos no Brasil e as fichas (sinopse, cartaz e trailer).
       # Sem a chave, só avisa e segue. Se o TMDB estiver fora do ar, o site é publicado com os dados da semana anterior.
       - name: Buscar os dados no TMDB
         continue-on-error: true
