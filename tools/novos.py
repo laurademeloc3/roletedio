@@ -18,7 +18,16 @@ NOTA_SAIDA = 6.3     # quem já entrou só sai do sorteio se cair abaixo disso (
 DURACAO_MIN = 60     # filme mais curto que isso (em minutos) não entra
 TV_FORA = {10762, 10763, 10764, 10766, 10767}       # infantil, jornal, reality, novela, programa de auditório
 TV_TIPOS = {"Scripted", "Miniseries", "Documentary"}  # roteirizada, minissérie, documental
-PESO = {0: 0.25, 1: 0.7, 2: 1.0}                    # como no catálogo do Wikidata: os menos óbvios pesam mais no sorteio
+EPISODIOS_MAX = 60   # série com atores que passa disso por temporada é novela ou programa diário, e fica de fora
+FAMILIA = 10751      # gênero "família": filme infantil com menos de FAMILIA_VOTOS votos não entra (os grandes desenhos têm milhares)
+FAMILIA_VOTOS = 300
+# Peso no sorteio. A nota entra "amortecida": com poucos votos a média vale menos e é puxada para MEDIA
+# (é o cálculo que os sites de cinema usam nas listas de melhores). Depois vem a fama:
+# os muito conhecidos pesam menos (a chance de já ter visto é grande) e os de pouquíssimos votos também (nota pouco confiável).
+MEDIA, CONFIANCA = 6.8, 150
+FATOR = {0: 0.4, 1: 0.7, 2: 0.85}
+FATOR_POUCOS_VOTOS = 0.5
+FAIXAS = {"br": (1000, 200, 60), "movie": (10000, 2000, 300), "tv": (3000, 700, 150)}  # votos: muito conhecido, conhecido, poucos
 
 # códigos de gênero da página, na ordem em que aparecem no catálogo
 ORDEM = ["doc", "an", "te", "su", "cr", "fc", "fa", "aa", "ro", "co", "mu", "hi", "dr"]
@@ -72,22 +81,22 @@ def fatias(ano):
     desde = "%d-01-01" % (ano - 3)
 
     # ---- filmes ----
-    f("movie", "mais conhecidos", 3000, 75)
+    f("movie", "mais conhecidos", 2000, 100)
     f("movie", "lançamentos", 150, 30, **{"primary_release_date.gte": desde})
     for dec, votos, pag in ((1920, 150, 2), (1930, 200, 3), (1940, 200, 4), (1950, 300, 5), (1960, 300, 5),
                             (1970, 300, 6), (1980, 300, 6), (1990, 300, 6), (2000, 300, 6)):
         f("movie", "anos %d" % dec, votos, pag, **{"primary_release_date.gte": "%d-01-01" % dec, "primary_release_date.lte": "%d-12-31" % (dec + 9)})
-    for nome, genero, votos, pag in (("documentários", 99, 100, 8), ("animação", 16, 400, 6), ("terror", 27, 400, 6),
-                                     ("ficção científica", 878, 400, 4), ("comédia", 35, 800, 6), ("romance", 10749, 500, 4),
+    for nome, genero, votos, pag in (("documentários", 99, 100, 8), ("animação", 16, 300, 10), ("terror", 27, 300, 10),
+                                     ("ficção científica", 878, 300, 8), ("comédia", 35, 300, 10), ("romance", 10749, 300, 8),
                                      ("música", 10402, 200, 3), ("faroeste", 37, 200, 2)):
         f("movie", nome, votos, pag, with_genres=str(genero))
     f("movie", "Brasil", 30, 18, with_origin_country="BR")
     for lingua, votos, pag in (("es", 120, 10), ("fr", 150, 10), ("it", 120, 7), ("de", 120, 5), ("ja", 150, 10), ("ko", 120, 8),
-                               ("zh", 80, 4), ("cn", 80, 3), ("hi", 80, 4), ("ta", 50, 2), ("te", 50, 2), ("ml", 40, 2),
+                               ("zh", 80, 4), ("cn", 80, 3), ("hi", 100, 3), ("ta", 80, 1), ("te", 80, 1), ("ml", 60, 1),
                                ("ru", 100, 4), ("sv", 80, 3), ("da", 80, 3), ("no", 60, 2), ("fi", 50, 1), ("is", 30, 1),
                                ("nl", 60, 2), ("pl", 80, 3), ("cs", 50, 2), ("hu", 40, 1), ("ro", 40, 1), ("sr", 40, 1),
                                ("el", 40, 1), ("tr", 80, 3), ("fa", 50, 3), ("ar", 30, 2), ("he", 40, 2), ("th", 60, 2),
-                               ("id", 60, 2), ("vi", 30, 1), ("tl", 30, 1), ("uk", 40, 1), ("bn", 30, 1)):
+                               ("id", 60, 2), ("vi", 30, 1), ("tl", 30, 1), ("uk", 40, 1), ("bn", 40, 1)):
         f("movie", "língua " + lingua, votos, pag, with_original_language=lingua)
     for pais, votos, pag in (("PT", 30, 2), ("AR", 50, 5), ("MX", 50, 5), ("CL", 30, 2), ("CO", 30, 2), ("PE", 20, 1), ("UY", 20, 1),
                              ("CU", 20, 1), ("ZA", 30, 1), ("NG", 20, 1), ("SN", 15, 1), ("EG", 20, 1), ("MA", 20, 1), ("TN", 20, 1),
@@ -227,11 +236,14 @@ def nomes(tipo, data, antes=None):
 
 
 def peso(tipo, br, nota, votos):
-    """(faixa de fama, peso no sorteio). Faixa 0 = muito conhecido (pesa menos), 2 = pouco conhecido (pesa mais)."""
-    alto, medio = (1000, 200) if br else (10000, 2000) if tipo == "movie" else (3000, 700)
+    """(faixa de fama, peso no sorteio). Faixa 0 = muito conhecido, 1 = conhecido, 2 = pouco conhecido.
+    O peso vai de 0,05 a 0,85, em passos de 0,05 (assim o arquivo não muda toda semana por causa de meia dúzia de votos)."""
+    alto, medio, poucos = FAIXAS["br" if br else tipo]
     faixa = 0 if votos >= alto else 1 if votos >= medio else 2
-    qualidade = max(0.2, min(1.0, (nota - 6.0) / 2.0))
-    return faixa, round(PESO[faixa] * qualidade, 3)
+    amortecida = (votos * nota + CONFIANCA * MEDIA) / (votos + CONFIANCA)
+    qualidade = max(0.2, min(1.0, (amortecida - 6.0) / 2.0))
+    fator = FATOR_POUCOS_VOTOS if votos < poucos else FATOR[faixa]
+    return faixa, max(1, int(fator * qualidade * 20 + 0.5)) / 20
 
 
 def registro(tipo, tid, data, antes=None):
@@ -246,6 +258,11 @@ def registro(tipo, tid, data, antes=None):
             return None, "infantil, novela, reality ou auditório", nota, votos
         if data.get("type") not in TV_TIPOS:
             return None, "tipo de programa fora do recorte", nota, votos
+        episodios, temporadas = int(num(data.get("number_of_episodes"))), int(num(data.get("number_of_seasons")))
+        if 16 not in generos and episodios / max(1, temporadas) > EPISODIOS_MAX:
+            return None, "novela ou programa diário", nota, votos
+    elif FAMILIA in generos and votos < FAMILIA_VOTOS:
+        return None, "infantil pouco conhecido", nota, votos
     t, o, ot = nomes(tipo, data, antes)
     y = ano_de(data.get("release_date" if tipo == "movie" else "first_air_date"))
     if not t or not y:

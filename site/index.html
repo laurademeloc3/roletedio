@@ -442,7 +442,7 @@ const jw=t=>"https://www.justwatch.com/br/busca?q="+encodeURIComponent(t);
 const q=x=>encodeURIComponent((x.o||x.t)+" "+x.y);
 const imdbU=x=>/^tt\d+$/.test(x.imdb||"")?`https://www.imdb.com/title/${x.imdb}/`:`https://www.imdb.com/find/?q=${q(x)}`;
 const rtU=x=>/^[a-z]+\/[\w-]+$/i.test(x.rtid||"")?`https://www.rottentomatoes.com/${x.rtid}`:`https://www.rottentomatoes.com/search?search=${encodeURIComponent(x.o||x.t)}`;
-const lbU=x=>/^[a-z0-9-]+$/.test(x.lbid||"")?`https://letterboxd.com/film/${x.lbid}/`:`https://letterboxd.com/search/${encodeURIComponent(x.o||x.t).replace(/%20/g,"+")}/`;
+const lbU=x=>/^[a-z0-9-]+$/.test(x.lbid||"")?`https://letterboxd.com/film/${x.lbid}/`:/^M\d+$/.test(x.id)?`https://letterboxd.com/tmdb/${x.id.slice(1)}/`:`https://letterboxd.com/search/${encodeURIComponent(x.o||x.t).replace(/%20/g,"+")}/`; /* o Letterboxd leva ao filme pelo número do TMDB */
 const mcU=x=>"https://www.metacritic.com/search/"+encodeURIComponent(x.o||x.t)+"/";
 const tmU=x=>`https://www.themoviedb.org/${x.id[0]==="M"?"movie":"tv"}/${x.id.slice(1)}`;
 const out=(u,t,c)=>`<a${c?` class="${c}"`:""} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
